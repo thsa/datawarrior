@@ -2,11 +2,11 @@
  * Copyright 2017 Idorsia Pharmaceuticals Ltd., Hegenheimermattweg 91, CH-4123 Allschwil, Switzerland
  *
  * This file is part of DataWarrior.
- * 
+ *
  * DataWarrior is free software: you can redistribute it and/or modify it under the terms of the
  * GNU General Public License as published by the Free Software Foundation, either version 3 of
  * the License, or (at your option) any later version.
- * 
+ *
  * DataWarrior is distributed in the hope that it will be useful, but WITHOUT ANY WARRANTY;
  * without even the implied warranty of MERCHANTABILITY or FITNESS FOR A PARTICULAR PURPOSE.
  * See the GNU General Public License for more details.
@@ -39,20 +39,22 @@ import java.awt.event.ActionEvent;
 import java.awt.event.ActionListener;
 import java.awt.event.MouseAdapter;
 import java.awt.event.MouseEvent;
+import java.io.Serial;
 
 public class DEFormView extends JComponent implements ActionListener,CompoundTableView {
+    @Serial
     private static final long serialVersionUID = 0x20080620;
 
-	private CompoundTableModel mTableModel;
-	private JCompoundTableForm	mCompoundTableForm;
-	private JLabel				mLabel;
-	private JPanel				mFormView;
-	private JFormDesigner		mFormDesigner;
-	private JButton             mButtonNew;
-	private boolean				mIsDesignMode,mIsEditMode;
-	private DetailPopupProvider	mDetailPopupProvider;
-	private MouseAdapter		mPopupListener;
-	private ViewSelectionHelper	mViewSelectionHelper;
+	private final CompoundTableModel	mTableModel;
+	private final JCompoundTableForm	mCompoundTableForm;
+	private final JLabel				mLabel;
+	private final JPanel				mFormView;
+	private final JFormDesigner			mFormDesigner;
+	private final JButton          		mButtonNew;
+	private boolean						mIsDesignMode,mIsEditMode;
+	private DetailPopupProvider			mDetailPopupProvider;
+	private final MouseAdapter			mPopupListener;
+	private ViewSelectionHelper			mViewSelectionHelper;
 
 	public DEFormView(Frame parent, CompoundTableModel tableModel, CompoundTableColorHandler colorHandler) {
 		mTableModel = tableModel;
@@ -82,6 +84,7 @@ public class DEFormView extends JComponent implements ActionListener,CompoundTab
 			};
 
 		mCompoundTableForm = new JCompoundTableForm(parent, tableModel, colorHandler) {
+		    @Serial
 		    private static final long serialVersionUID = 0x20130612;
 
 		    @Override

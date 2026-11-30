@@ -2,11 +2,11 @@
  * Copyright 2017 Idorsia Pharmaceuticals Ltd., Hegenheimermattweg 91, CH-4123 Allschwil, Switzerland
  *
  * This file is part of DataWarrior.
- * 
+ *
  * DataWarrior is free software: you can redistribute it and/or modify it under the terms of the
  * GNU General Public License as published by the Free Software Foundation, either version 3 of
  * the License, or (at your option) any later version.
- * 
+ *
  * DataWarrior is distributed in the hope that it will be useful, but WITHOUT ANY WARRANTY;
  * without even the implied warranty of MERCHANTABILITY or FITNESS FOR A PARTICULAR PURPOSE.
  * See the GNU General Public License for more details.
@@ -167,9 +167,9 @@ public class DETaskSetGraphicalViewOptions extends DETaskAbstractSetViewOptions 
 		mMissingDataColorPanel = addColorChooser("Missing data color:", "changeMDC", 1+2*colorIndex++,
 				VisualizationColor.cMissingDataColor, staticColorPanel);
 		mBackgroundColorPanel = addColorChooser("Background color:", "changeBGC", 1+2*colorIndex++,
-				JVisualization.DEFAULT_LABEL_BACKGROUND, staticColorPanel);
-		mLabelBackgroundColorPanel = addColorChooser("Label Background:", "changeLBG", 1+2*colorIndex++,
 				Color.WHITE, staticColorPanel);
+		mLabelBackgroundColorPanel = addColorChooser("Label Background:", "changeLBG", 1+2*colorIndex++,
+				JVisualization.DEFAULT_LABEL_BACKGROUND, staticColorPanel);
 		if (!hasInteractiveView() || getInteractiveVisualization().isSplitViewConfigured())
 			mTitleBackgroundPanel = addColorChooser("Splitting title area:", "changeTAC", 1+2*colorIndex++,
 					JVisualization.DEFAULT_TITLE_BACKGROUND, staticColorPanel);

@@ -106,7 +106,7 @@ public class DETaskDockIntoProteinCavity extends DETaskAbstractFromStructure {
 
 	@Override
 	public String getHelpURL() {
-		return "/html/help/chemistry.html#docking";
+		return "/html/help/conformers.html#Docking";
 		}
 
 	@Override

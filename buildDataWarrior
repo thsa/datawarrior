@@ -3,6 +3,11 @@ cp -r ./src/html ./bin/
 cp -r ./src/images ./bin/
 echo "Compiling DataWarrior source code..."
 javac --add-exports javafx.web/com.sun.webkit=ALL-UNNAMED --add-exports javafx.web/com.sun.webkit.dom=ALL-UNNAMED --add-exports java.base/jdk.internal.module=ALL-UNNAMED -nowarn -d ./bin -sourcepath ./src:./stubs -classpath "./lib/*" src/com/actelion/research/datawarrior/DataWarriorLinux.java src/com/actelion/research/datawarrior/DataWarriorOSX.java
+if [ $? -ne 0 ]; then
+  echo "Compilation failed. No jar file was built."
+  rm -r bin
+  exit 1
+fi
 rm -r bin/chemaxon
 cd bin
 for JAR in ../lib/*.jar ; do (echo "Unpacking $JAR"; jar -xf "$JAR"); done

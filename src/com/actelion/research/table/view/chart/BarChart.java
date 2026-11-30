@@ -321,6 +321,9 @@ public class BarChart extends AbstractBarOrPieChart {
 					labelHelper.drawLabelLines(vp, fg, labelComposite);
 					((JVisualization2D)mVisualization).drawMarkerLabels(labelHelper.getLabelInfo(), fg, bg, fg, false, labelComposite);
 				}
+				else {
+					vp.removeAllLabelPositions();
+				}
 			}
 
 			if (labelComposite != null)

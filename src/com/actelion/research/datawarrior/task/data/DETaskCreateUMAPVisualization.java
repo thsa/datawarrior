@@ -185,7 +185,7 @@ public class DETaskCreateUMAPVisualization extends ConfigurableTask {
 
 	@Override
 	public String getHelpURL() {
-		return "/html/help/me.html#UMAP";
+		return "/html/help/ml.html#UMAP";
 		}
 
 	@Override

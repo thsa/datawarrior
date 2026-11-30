@@ -2,11 +2,11 @@
  * Copyright 2017 Idorsia Pharmaceuticals Ltd., Hegenheimermattweg 91, CH-4123 Allschwil, Switzerland
  *
  * This file is part of DataWarrior.
- * 
+ *
  * DataWarrior is free software: you can redistribute it and/or modify it under the terms of the
  * GNU General Public License as published by the Free Software Foundation, either version 3 of
  * the License, or (at your option) any later version.
- * 
+ *
  * DataWarrior is distributed in the hope that it will be useful, but WITHOUT ANY WARRANTY;
  * without even the implied warranty of MERCHANTABILITY or FITNESS FOR A PARTICULAR PURPOSE.
  * See the GNU General Public License for more details.
@@ -22,6 +22,7 @@ import com.actelion.research.chem.IDCodeParser;
 import com.actelion.research.chem.IDCodeParserWithoutCoordinateInvention;
 import com.actelion.research.chem.StereoMolecule;
 import com.actelion.research.datawarrior.fx.JFXMolViewerPanel;
+import com.actelion.research.gui.hidpi.HiDPIHelper;
 import com.actelion.research.util.ArrayUtils;
 import javafx.application.Platform;
 import javafx.embed.swing.SwingFXUtils;
@@ -39,12 +40,35 @@ public class JStructure3DFormObject extends AbstractFormObject {
 	public static final String FORM_OBJECT_TYPE = "structure3D";
 
 	private StereoMolecule mOverlayMol,mCavityMol,mWaterMol,mLigandMol;
+	private FormObjectBorder mBorder;
 
 	public JStructure3DFormObject(String key, String type) {
 		super(key, type);
-		mComponent = new JFXMolViewerPanel(false, V3DScene.CONFORMER_VIEW_MODE);
+		mComponent = new JFXMolViewerPanel(false, V3DScene.CONFORMER_VIEW_MODE) {
+			@Override public void paintComponent(Graphics g) {
+				super.paintComponent(g);
+				if (mBorder != null)
+					mBorder.paintBorder(this, g, 0, 0, this.getWidth(), this.getHeight());
+			}
+		};
 		((JFXMolViewerPanel)mComponent).adaptToLookAndFeelChanges();
 		}
+
+	@Override
+	public void setFont(Font font) {
+		if (mBorder != null)
+			mBorder.setFont(font);
+	}
+
+	@Override
+	public void setTitle(String title) {
+		mBorder = new FormObjectBorder(title, mComponent.getFont() == null ? new Font(Font.SANS_SERIF, Font.PLAIN, HiDPIHelper.scale(12)) : mComponent.getFont()) {
+			@Override
+			public boolean isOpaqueTitleBackground() {
+				return false;
+			}
+		};
+	}
 
 	public V3DPopupMenuController getPopupMenuController() {
 		return ((JFXMolViewerPanel)mComponent).getPopupMenuController();

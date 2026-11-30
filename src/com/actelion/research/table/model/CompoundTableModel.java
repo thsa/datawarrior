@@ -793,12 +793,16 @@ public class CompoundTableModel extends AbstractTableModel
 			for (int childColumn=0; childColumn<getTotalColumnCount(); childColumn++) {
 				if (getParentColumn(childColumn) == column) {
 					if (cColumnType2DCoordinates.equals(getColumnSpecialType(childColumn))) {
-						if (comparator.compare(newCoords, (byte[])record.getData(childColumn)) != 0)
+						if (comparator.compare(newCoords, (byte[])record.getData(childColumn)) != 0) {
 							record.setData(newCoords, childColumn);
+							somethingChanged = true;
+							}
 						}
 					else if (cColumnTypeAtomColorInfo.equals(getColumnSpecialType(childColumn))) {
-						if (comparator.compare(newColors, (byte[])record.getData(childColumn)) != 0)
+						if (comparator.compare(newColors, (byte[])record.getData(childColumn)) != 0) {
 							record.setData(newColors, childColumn);
+							somethingChanged = true;
+							}
 						}
 					else if (idcodeChanged) {
 						record.setData(null, childColumn);
@@ -3076,12 +3080,14 @@ public class CompoundTableModel extends AbstractTableModel
 			boolean isSet = ((mRecord[row].mFlags & mask) != 0);
 			boolean mustBeSet;
 			if (entry.length == 1) {
-				mustBeSet = (inverse == selection[categoryList.getIndexOfString(entry[0])]);
+				int index = categoryList.getIndexOfString(entry[0]);	// -1, if the value was written after the category list was built
+				mustBeSet = (inverse == (index != -1 && selection[index]));
 				}
 			else {	  // record may belong to more than one category
 				boolean visible = false;
 				for (int i=0; i<entry.length; i++) {
-					if (selection[categoryList.getIndexOfString(entry[i])]) {
+					int index = categoryList.getIndexOfString(entry[i]);
+					if (index != -1 && selection[index]) {
 						visible = true;
 						break;
 						}
@@ -5588,23 +5594,23 @@ public class CompoundTableModel extends AbstractTableModel
 				boolean containsFlexophore = false;
 
 				synchronized(CompoundTableModel.this) {
+					// One mColumnInfo pass only: descriptor columns may become incomplete (e.g. added on the EDT) while we are here,
+					// because their writers do not hold this lock. Such a column is taken by the next update.
+					ArrayList<DescriptorColumnSpec> specList = new ArrayList<>();
 					for (int column=0; column<mColumnInfo.length; column++)
 						if (isDescriptorColumn(column)
-						 && mColumnInfo[column].isDescriptorIncomplete)
-							descriptorColumnCount++;
-
-					if (descriptorColumnCount != 0) {
-						mSMPColumnSpec = new DescriptorColumnSpec[descriptorColumnCount];
-						descriptorColumnCount = 0;
-						for (int column=0; column<mColumnInfo.length; column++)
-							if (isDescriptorColumn(column)
-							 && mColumnInfo[column].isDescriptorIncomplete) {
-								mSMPColumnSpec[descriptorColumnCount++] = new DescriptorColumnSpec(column);
-								if (DescriptorConstants.DESCRIPTOR_Flexophore.shortName.equals(mColumnInfo[column].descriptorHandler.getInfo().shortName))
-									containsFlexophore = true;
+						 && mColumnInfo[column].isDescriptorIncomplete) {
+							specList.add(new DescriptorColumnSpec(column));
+							if (DescriptorConstants.DESCRIPTOR_Flexophore.shortName.equals(mColumnInfo[column].descriptorHandler.getInfo().shortName))
+								containsFlexophore = true;
 							}
-						}
+
+					descriptorColumnCount = specList.size();
+					if (descriptorColumnCount != 0)
+						mSMPColumnSpec = specList.toArray(new DescriptorColumnSpec[0]);
 					}
+
+
 
 				if (containsFlexophore)
 					RigidFragmentCache.getDefaultInstance().loadDefaultCache();

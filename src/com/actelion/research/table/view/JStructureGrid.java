@@ -169,10 +169,19 @@ public class JStructureGrid extends JScrollPane
 		}
 
 	public int getTotalHeight(int totalWidth) {
+		return getTotalHeight(totalWidth, 2.0f);
+		}
+
+	/**
+	 * @param totalWidth
+	 * @param scaling the scaling that will be passed to paintHighResolution()
+	 * @return height of all rows when painted with paintHighResolution()
+	 */
+	public int getTotalHeight(int totalWidth, float scaling) {
 		if (mTableModel.getRowCount() == 0)
 			return 0;
 
-		int cellHeight = new GridCellSize(totalWidth, 4, 1.0f, 1.0f, 7).totalHeight;
+		int cellHeight = new GridCellSize(totalWidth, (int)(scaling*2), 1.0f, 1.0f, 7).totalHeight;
 		if (cellHeight == 0)
 			return 0;
 

@@ -27,9 +27,7 @@ import com.actelion.research.gui.hidpi.HiDPIHelper;
 import com.actelion.research.table.DetailPopupProvider;
 import com.actelion.research.table.MarkerLabelDisplayer;
 import com.actelion.research.table.model.*;
-import com.actelion.research.table.view.chart.AbstractChart;
-import com.actelion.research.table.view.chart.AbstractDistributionPlot;
-import com.actelion.research.table.view.chart.ChartType;
+import com.actelion.research.table.view.chart.*;
 import com.actelion.research.table.view.graph.RadialVisualizationNode;
 import com.actelion.research.table.view.graph.TreeVisualizationNode;
 import com.actelion.research.table.view.graph.VisualizationNode;
@@ -3019,17 +3017,17 @@ public abstract class JVisualization extends JComponent
 		for (VisualizationPoint vp:mPoint) {
 			if (isVisible(vp)) {
 				// don't consider VPs that have no reasonable label
-				boolean hasLabel = false;
+				boolean qualifiesForLabel = false;
 				for (int i=0; i<mLabelColumn.length; i++) {
 					if (mLabelColumn[i] != cColumnUnassigned
 					 && vp.record.getData(mLabelColumn[i]) != null
 					 && (!mTableModel.isColumnTypeDouble(mLabelColumn[i]) || !Float.isNaN(vp.record.getDouble(mLabelColumn[i])))) {
-						hasLabel = true;
+						qualifiesForLabel = true;
 						break;
 						}
 					}
 
-				if (hasLabel) {
+				if (qualifiesForLabel) {
 					float value = vp.record.getDouble(mOnePerCategoryLabelValueColumn);
 					if (mOnePerCategoryLabelMode == cOPCModeMagic) {
 						int cat = mTableModel.getCategoryIndex(mOnePerCategoryLabelCategoryColumn, vp.record);
@@ -3039,8 +3037,11 @@ public abstract class JVisualization extends JComponent
 
 					byte[] category = (byte[])vp.record.getData(mOnePerCategoryLabelCategoryColumn);
 					VisualizationPoint ovp = oneLabelPerCategoryMap.get(category);
+					double oldDif = (ovp == null) ? 0.0 : Math.abs(targetValue - ovp.record.getDouble(mOnePerCategoryLabelValueColumn));
+					double newDif = Math.abs(targetValue - value);
 					if (ovp == null
-					 || Math.abs(targetValue - ovp.record.getDouble(mOnePerCategoryLabelValueColumn)) > Math.abs(targetValue - value))
+					 || oldDif > newDif
+					 || (oldDif == newDif && vp.record.getID() < ovp.record.getID()))	// mPoint order changes when painting
 						oneLabelPerCategoryMap.put(category, vp);
 					}
 				}
@@ -3236,7 +3237,7 @@ public abstract class JVisualization extends JComponent
 		}
 
 	public void setMarkerSizeColumn(int column, float min, float max) {
-		if (mMarkerSizeColumn == cColumnUnassigned) {
+		if (column == cColumnUnassigned) {
 			min = Float.NaN;
 			max = Float.NaN;
 			}
@@ -3661,15 +3662,28 @@ public abstract class JVisualization extends JComponent
 		mHighlightedLabelPosition = null;
 		VisualizationPoint p = null;
 		float minDistance = Float.MAX_VALUE;
+		boolean isLabelDrawnLastPlot = mChartInfo instanceof BarChart || mChartInfo instanceof AbstractSmoothDistributionPlot;
+
+		// for plots that draw all labels at the end, we have to check all label positions first
+		if (isLabelDrawnLastPlot && searchLabels) {
+			for (int i=mDataPoints-1; i>=0; i--) {
+				if (isVisible(mPoint[i])) {
+					mHighlightedLabelPosition = mPoint[i].findLabel(x, y);
+					if (mHighlightedLabelPosition != null)
+						return mPoint[i];
+					}
+				}
+			}
+
 		for (int i=mDataPoints-1; i>=0; i--) {
 			if (isVisible(mPoint[i])) {
 				float dvp = Float.MAX_VALUE;
-				if (mLabelColumn[cMidCenter] == -1) {
+				if (!isMarkerReplacedByLabel(mPoint[i])) {
 					dvp = getDistanceToMarker(mPoint[i], x, y);
 					if (dvp == 0)
 						return mPoint[i];
 					}
-				if (searchLabels) {
+				if (searchLabels && !isLabelDrawnLastPlot) {
 					mHighlightedLabelPosition = mPoint[i].findLabel(x, y);
 					if (mHighlightedLabelPosition != null)
 						return mPoint[i];
@@ -3682,6 +3696,14 @@ public abstract class JVisualization extends JComponent
 			}
 
 		return p;
+		}
+
+	/**
+	 * @param vp
+	 * @return true, if vp shows a mid-center label instead of its marker
+	 */
+	protected boolean isMarkerReplacedByLabel(VisualizationPoint vp) {
+		return mLabelColumn[cMidCenter] != -1;
 		}
 
 	/**

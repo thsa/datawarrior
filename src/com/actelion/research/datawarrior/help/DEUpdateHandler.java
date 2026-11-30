@@ -479,11 +479,13 @@ public class DEUpdateHandler extends JDialog implements ActionListener {
 						DETrustedPlugin plugin = new DETrustedPlugin(f.getName());
 						DETrustedPlugin newPlugin = pluginMap.get(plugin.getID());
 						boolean needsUpdate = newPlugin != null
-							 && !plugin.getVersion().equals(newPlugin.getVersion());
-						boolean deleteOutdated = newPlugin == null || needsUpdate;
+								&& !plugin.getVersion().equals(newPlugin.getVersion());
 
-						if (needsUpdate
-						 && downloadJarFile(parent, newPlugin.getSourceURL(), targetDir, newPlugin.getFilename(false), newPlugin.getMD5Sum())
+						boolean isUpdated = needsUpdate
+							 && downloadJarFile(parent, newPlugin.getSourceURL(), targetDir, newPlugin.getFilename(false), newPlugin.getMD5Sum());
+						boolean deleteOutdated = newPlugin == null || isUpdated;	// keep the installed file, if the download failed
+
+						if (isUpdated
 						 && !updatedPlugins.contains(plugin.getID())) {
 							updatedPlugins.add(plugin.getID());
 							SwingUtilities.invokeLater(() -> JOptionPane.showMessageDialog(parent, "The trusted plugin '" + newPlugin.getName() + "' was successfully updated\nand will be used when you launch DataWarrior next time."));

@@ -2,11 +2,11 @@
  * Copyright 2017 Idorsia Pharmaceuticals Ltd., Hegenheimermattweg 91, CH-4123 Allschwil, Switzerland
  *
  * This file is part of DataWarrior.
- * 
+ *
  * DataWarrior is free software: you can redistribute it and/or modify it under the terms of the
  * GNU General Public License as published by the Free Software Foundation, either version 3 of
  * the License, or (at your option) any later version.
- * 
+ *
  * DataWarrior is distributed in the hope that it will be useful, but WITHOUT ANY WARRANTY;
  * without even the implied warranty of MERCHANTABILITY or FITNESS FOR A PARTICULAR PURPOSE.
  * See the GNU General Public License for more details.
@@ -461,14 +461,14 @@ public class DETable extends JTableWithRowNumbers implements ActionListener,Comp
 	 * comboboxes for column selection and pruning bars.
 	 */
 	public void showSearchControls() {
-		if (mSearchButton == null) {
+		if (mSearchButton == null || !mSearchButton.isValid()) {
 			// If the table view is set to front with a filled column search field from
 			// DERuntimeProperties when opening a file, then it may happen that mSearchButton
 			// is not existing yet, because adding the buttons is delayed in the DETable
 			// constructor, because the parent JScollpane is not yet accessible.
 			SwingUtilities.invokeLater(() -> showSearchControls());
 			}
-		else {
+		else if (mSearchButton.isShowing()) {
 			mSearchPopupLocation = mSearchButton.getLocationOnScreen();
 			mSearchPopupLocation.translate(mSearchButton.getWidth(), 0);
 			mSearchControls.pack();
@@ -639,6 +639,8 @@ public class DETable extends JTableWithRowNumbers implements ActionListener,Comp
 		}
 
 	public void cleanup() {
+		hideSearchControls();
+		mSearchControls.dispose();
 		mHiddenColumnMap.clear();
 		mIntendedColumnOrder.cleanup();
 		getModel().removeTableModelListener(this);
@@ -818,6 +820,10 @@ public class DETable extends JTableWithRowNumbers implements ActionListener,Comp
 				// (Using a custom header renderer to indicate column groups IS NOT AN OPTION,
 				//  because the Substance LaF uses its own SubstanceDefaultTableCellHeaderRenderer.)
 				for (int visColumn=firstAndLastColumn[0]; visColumn<=firstAndLastColumn[1]; visColumn++) {
+					// While columns are removed, the column model may briefly contain a column, which the table model doesn't have anymore
+					if (convertColumnIndexToModel(visColumn) >= getModel().getColumnCount())
+						continue;
+
 					int column = convertTotalColumnIndexFromView(visColumn);
 					String groupNames = ((CompoundTableModel)getModel()).getColumnProperty(column, CompoundTableConstants.cColumnPropertyDisplayGroup);
 					if (groupNames != null) {
@@ -1114,8 +1120,11 @@ public class DETable extends JTableWithRowNumbers implements ActionListener,Comp
 				return;
 
 			TableColumn tc = getColumnModel().getColumn(viewColumn);
-			mHiddenColumnMap.put(columnName, new DEHiddenColumn(tc.getCellRenderer(), tc.getPreferredWidth(),
-					viewColumn, isColumnSelected(viewColumn), !isFilterAction, isFilterAction));
+
+			// If JTable.tableChanged() has just re-created a hidden column without renderer, we keep its stored properties
+			if (tc.getCellRenderer() != null || !mHiddenColumnMap.containsKey(columnName))
+				mHiddenColumnMap.put(columnName, new DEHiddenColumn(tc.getCellRenderer(), tc.getPreferredWidth(),
+									viewColumn, isColumnSelected(viewColumn), !isFilterAction, isFilterAction));
 			removeColumn(tc);
 			return;
 			}
@@ -1178,7 +1187,7 @@ public class DETable extends JTableWithRowNumbers implements ActionListener,Comp
 							}
 						}
 					}
-				setColumnVisibility(column, isVisible);
+				setColumnVisibility(column, isVisible, true);
 				}
 			}
 		}

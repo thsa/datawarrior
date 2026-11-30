@@ -2,11 +2,11 @@
  * Copyright 2017 Idorsia Pharmaceuticals Ltd., Hegenheimermattweg 91, CH-4123 Allschwil, Switzerland
  *
  * This file is part of DataWarrior.
- * 
+ *
  * DataWarrior is free software: you can redistribute it and/or modify it under the terms of the
  * GNU General Public License as published by the Free Software Foundation, either version 3 of
  * the License, or (at your option) any later version.
- * 
+ *
  * DataWarrior is distributed in the hope that it will be useful, but WITHOUT ANY WARRANTY;
  * without even the implied warranty of MERCHANTABILITY or FITNESS FOR A PARTICULAR PURPOSE.
  * See the GNU General Public License for more details.
@@ -92,13 +92,17 @@ public class FormObjectBorder extends AbstractBorder {
 	public String getTitle() {
 		return mTitle;
 		}
-	
+
 	public void setTitle(String title) {
 		mTitle = title;
 		}
 
 	public void setEditMode(boolean b) {
 		mIsEditMode = b;
+		}
+
+	public boolean isOpaqueTitleBackground() {
+		return true;
 		}
 
 	public void paintBorder(Component c, Graphics g, int x, int y, int width, int height) {
@@ -118,7 +122,8 @@ public class FormObjectBorder extends AbstractBorder {
 			String title = " "+mTitle+": ";
 			if (insets.top > BORDER) {	// title line(s) on top
 				g.setColor(titleBackground);
-				g.fillRect(x+BORDER, y+BORDER, width-2*BORDER, insets.top-BORDER);
+				if (isOpaqueTitleBackground())
+    				g.fillRect(x+BORDER, y+BORDER, width-2*BORDER, insets.top-BORDER);
 				g.setColor(titleForeground);
 				g.setFont(mFont);
 				if (insets.top > BORDER+fontHeight) {    // two title lines on top
@@ -131,17 +136,14 @@ public class FormObjectBorder extends AbstractBorder {
 				}
 			else {	// title on left side
 				g.setColor(titleBackground);
-				g.fillRect(x+insets.top, y+insets.top, insets.left-insets.top, height-2*insets.top);
+				if (isOpaqueTitleBackground())
+					g.fillRect(x+insets.top, y+insets.top, insets.left-insets.top, height-2*insets.top);
 				g.setColor(titleForeground);
 				g.setFont(mFont);
 				int titleWidth = (int)mMetrics.getStringBounds(title, g).getWidth();
 				g.drawString(title, x+insets.left-titleWidth, y+insets.top+mMetrics.getAscent());
 				}
 			}
-//		if (insets.top != 0) {
-//			g.setColor(mIsEditMode ? editBorderColor : borderColor);
-//			g.drawRect(x, y, width-1, height-1);
-//			}
 		}
 
 	private boolean drawMultiLineTitle(String title, int x, int y, int width, int fontHeight, boolean wrapAnywhere, Graphics g) {

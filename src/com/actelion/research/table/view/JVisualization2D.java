@@ -94,6 +94,7 @@ public class JVisualization2D extends JVisualization {
 	private static final float AXIS_TEXT_PADDING = 0.5f;
 	private static final float CROSSHAIR_LABEL_BORDER = 0.15f;
 	private static final float CROSSHAIR_ALPHA = 0.8f;
+	private static final int MAX_CROSSHAIR_STRCTURES = 256;	// if we cannot show scale structures anymore, we may stil show them on the crosshair
 	private static final int DEFAULT_STRUCTURE_SCALE_SIZE = 4; // is multiplied by font size
 
 	// if the delay between recent repaint() and paintComponent() is larger than this, we assume a busy EDT and paint with low detail
@@ -743,7 +744,7 @@ public class JVisualization2D extends JVisualization {
 	 * @return bounds for drawing the graph
 	 */
 	private Rectangle getGraphBounds(Rectangle bounds) {
-		float scaledFontHeight = scaleIfSplitView(mFontHeight);
+		int scaledFontHeight = (int)scaleIfSplitView(mFontHeight);
 		Rectangle graphBounds = new Rectangle(
 				bounds.x + mBorder + mNaNSize[0] + mScaleSize[1],
 				bounds.y + mBorder,
@@ -944,7 +945,7 @@ public class JVisualization2D extends JVisualization {
 					}
 
 				if (!drawLabels)
-					vp.removeNonCustomLabelPositions();
+					vp.removeAllLabelPositions();
 				}
 			}
 
@@ -1692,7 +1693,7 @@ public class JVisualization2D extends JVisualization {
 	private void markHighlighted(Graphics2D g) {
 		if (isVisible(mHighlightedPoint)) {
 			g.setColor(getContrastGrey(SCALE_STRONG));
-			if (mLabelColumn[cMidCenter] == -1)
+			if (!isMarkerReplacedByLabel(mHighlightedPoint))
 				markMarker(g, (VisualizationPoint2D)mHighlightedPoint, true);
 			if (mHighlightedLabelPosition != null) {
 				g.setStroke(mFatLineStroke);
@@ -1706,6 +1707,9 @@ public class JVisualization2D extends JVisualization {
 
 	@Override
 	protected void updateHighlightedLabelPosition() {
+		if (mHighlightedPoint == null)	// the highlighted row may have changed during the drag
+			return;
+
 		int newX = mHighlightedLabelPosition.getLabelCenterOnScreenX();
 		int newY = mHighlightedLabelPosition.getLabelCenterOnScreenY();
 		Rectangle bounds = getGraphBounds(Math.round(mHighlightedPoint.screenX), Math.round(mHighlightedPoint.screenY), false);
@@ -1725,7 +1729,7 @@ public class JVisualization2D extends JVisualization {
 
 	private void markReference(Graphics2D g) {
 		g.setColor(Color.red);
-		if (mLabelColumn[cMidCenter] != -1) {
+		if (isMarkerReplacedByLabel(mActivePoint)) {
 			LabelPosition2D lp = mActivePoint.getLabelPosition(mLabelColumn[cMidCenter]);
 			if (lp != null) {
 				g.setStroke(mFatLineStroke);
@@ -2766,7 +2770,7 @@ public class JVisualization2D extends JVisualization {
 
 		g.setStroke(boldLine ? mVeryFatLineStroke : mFatLineStroke);
 
-		if (mLabelColumn[MarkerLabelDisplayer.cMidCenter] != -1
+		if (isMarkerReplacedByLabel(vp)
 		 && (!mLabelsInTreeViewOnly || isTreeViewGraph())) {
 			LabelPosition2D lp = vp.getOrCreateLabelPosition(mLabelColumn[cMidCenter], false);
 			g.draw(new Rectangle2D.Float(lp.getScreenX1(), lp.getScreenY1(), lp.getScreenWidth(), lp.getScreenHeight()));
@@ -3373,6 +3377,13 @@ public class JVisualization2D extends JVisualization {
 		}
 
 	@Override
+	protected boolean isMarkerReplacedByLabel(VisualizationPoint vp) {
+		// if labels are shown on some markers only, then the other markers are drawn
+		return mLabelColumn[MarkerLabelDisplayer.cMidCenter] != cColumnUnassigned
+			&& (mLabelHelper == null || mLabelHelper.hasLabels(vp));
+		}
+
+	@Override
     public float getDistanceToMarker(VisualizationPoint vp, int x, int y) {
 		if (mMultiValueMarkerMode != cMultiValueMarkerModeNone
 		 && mMultiValueMarkerColumns != null
@@ -3601,7 +3612,7 @@ public class JVisualization2D extends JVisualization {
 
 					for (int j=0; j<idcodeList.length; j++) {
 						String idcode = idcodeList[j];
-						if (idcode.length() != 0) {
+						if (!idcode.isEmpty()) {
 							int index = idcode.indexOf(' ');
 							StereoMolecule mol = (index == -1) ?
 										new IDCodeParser(true).getCompactMolecule(idcode)
@@ -3618,8 +3629,11 @@ public class JVisualization2D extends JVisualization {
 
 	private void updateScaleMolecules(int axis, int i1, int i2, int scaleSize) {
 		String[] idcodeList = mTableModel.getCategoryList(mAxisIndex[axis]);
+		// If the view has become larger since the cache was built, more labels may be shown than it can hold
+		if (mScaleDepictor[axis] != null && mScaleDepictor[axis].length < Math.min(i2-i1, idcodeList.length))
+			mScaleDepictor[axis] = null;
 		if (mScaleDepictor[axis] == null) {
-			mScaleDepictor[axis] = new Depictor2D[Math.min(maxDisplayedCategoryLabels(axis, scaleSize), idcodeList.length)];
+			mScaleDepictor[axis] = new Depictor2D[Math.min(Math.max(i2-i1, Math.max(MAX_CROSSHAIR_STRCTURES, maxDisplayedCategoryLabels(axis, scaleSize))), idcodeList.length)];
 			mScaleDepictorOffset[axis] = Math.min(i1, idcodeList.length-mScaleDepictor[axis].length);
 			createScaleMolecules(axis, mScaleDepictorOffset[axis], mScaleDepictorOffset[axis]+mScaleDepictor[axis].length);
 			}
@@ -3749,7 +3763,7 @@ public class JVisualization2D extends JVisualization {
 			if (mScaleDepictor[axis] == null)
 				mScaleLineList[axis].add(new ScaleLine(position, categoryList[i]));
 			else
-				mScaleLineList[axis].add(new ScaleLine(position, mScaleDepictor[axis][i-mScaleDepictorOffset[axis]]));
+				mScaleLineList[axis].add(new ScaleLine(position, mScaleDepictor[axis][i - mScaleDepictorOffset[axis]]));
 			}
 		}
 
@@ -3969,7 +3983,9 @@ public class JVisualization2D extends JVisualization {
 				float cellWidth = (mIsCategoryAxis[0]) ?
 						Math.min((float)bounds.width / (float)getCategoryVisCount(0), (float)bounds.height / 5.0f)
 					  : Math.min((float)bounds.height / (float)getCategoryVisCount(1), (float)bounds.width / 5.0f);
-				mAbsoluteMarkerSize = mRelativeMarkerSize * cellWidth / (4.0f * splittingFactor * (float)Math.sqrt(mCaseSeparationCategoryCount));
+
+				// mCaseSeparationCategoryCount is still 0, if the chart wasn't calculated yet (first paint)
+				mAbsoluteMarkerSize = mRelativeMarkerSize * cellWidth / (4.0f * splittingFactor * (float)Math.sqrt(Math.max(1, mCaseSeparationCategoryCount)));
 				}
 
 			mAbsoluteConnectionLineWidth = mRelativeConnectionLineWidth * cConnectionLineWidth
@@ -5181,8 +5197,8 @@ public class JVisualization2D extends JVisualization {
 		d.paint(mG);
 		}
 
-@Override
-protected void paintLegend(Rectangle bounds, boolean transparentBG) {
+	@Override
+	protected void paintLegend(Rectangle bounds, boolean transparentBG) {
 		mG.setStroke(mThinLineStroke);
 		super.paintLegend(bounds, transparentBG);
 		}
@@ -5283,6 +5299,7 @@ protected void paintLegend(Rectangle bounds, boolean transparentBG) {
 			for (VisualizationPoint vp:mPoint) {
 				if ((mChartType.isShownAsMarker(vp) && isVisible(vp))
 				 || (mChartType.isBarOrPieChart() && isVisibleInBarsOrPies(vp))
+				 || ((mChartType.getType() == ChartType.cTypeViolins || mChartType.getType() == ChartType.cTypeRidgeLines) && vp.chartGroupIndex != 0)
 				 || (mTreeNodeList != null && isVisible(vp))) {
 					if (hasLabels(vp)) {
 						for (int j = 0; j<mLabelColumn.length; j++) {
@@ -5350,7 +5367,7 @@ protected void paintLegend(Rectangle bounds, boolean transparentBG) {
 			}
 		}
 
-	class ScaleLine {
+	static class ScaleLine {
 		float position;
 		Object label;
 
@@ -5386,9 +5403,9 @@ protected void paintLegend(Rectangle bounds, boolean transparentBG) {
 		 * @return float[2] with top and bottom area between 0.0 and 1.0 each
 		 */
 		private void calculateExtends() {
-			for (int i=0; i<mMultiValueMarkerColumns.length; i++) {
-				float min = mTableModel.getMinimumValue(mMultiValueMarkerColumns[i]);
-				float max = mTableModel.getMaximumValue(mMultiValueMarkerColumns[i]);
+			for (int column : mMultiValueMarkerColumns) {
+				float min = mTableModel.getMinimumValue(column);
+				float max = mTableModel.getMaximumValue(column);
 				if (min >= 0f) {
 					top = 1f;
 					continue;

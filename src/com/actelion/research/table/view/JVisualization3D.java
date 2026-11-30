@@ -2,11 +2,11 @@
  * Copyright 2017 Idorsia Pharmaceuticals Ltd., Hegenheimermattweg 91, CH-4123 Allschwil, Switzerland
  *
  * This file is part of DataWarrior.
- * 
+ *
  * DataWarrior is free software: you can redistribute it and/or modify it under the terms of the
  * GNU General Public License as published by the Free Software Foundation, either version 3 of
  * the License, or (at your option) any later version.
- * 
+ *
  * DataWarrior is distributed in the hope that it will be useful, but WITHOUT ANY WARRANTY;
  * without even the implied warranty of MERCHANTABILITY or FITNESS FOR A PARTICULAR PURPOSE.
  * See the GNU General Public License for more details.
@@ -220,7 +220,7 @@ public class JVisualization3D extends JVisualization implements ComponentListene
 
 		mIsStereo = false;
 		mGraphFaceColor = DEFAULT_GRAPH_FACE_COLOR;
-		
+
 		String mode = DataWarrior.getPreferences().get(STEREO_MODE_PROPERTY, null);
 		mStereoMode = STEREO_MODE_H_INTERLACE_LEFT_EYE_FIRST;	// the default
 		if (mode != null) {
@@ -386,7 +386,7 @@ public class JVisualization3D extends JVisualization implements ComponentListene
 
 		mIsStereo = screenIsStereo;
 		mStereoMode = screenStereoMode;
-		
+
 		return image;
 		}
 
@@ -487,7 +487,7 @@ public class JVisualization3D extends JVisualization implements ComponentListene
 			area = new Rectangle(0, 0, size.width, size.height);
 			}
 		mergeStereoImages(image1, image2, area);
-		
+
 		return mStereoImage;
 		}
 
@@ -1365,9 +1365,9 @@ public class JVisualization3D extends JVisualization implements ComponentListene
 			int focusFlagNo = getFocusFlag();
 			int basicColorCount = mMarkerColor.getColorList().length + 1;
 			int colorCount = basicColorCount * ((focusFlagNo == -1) ? 1 : 2);
-	
+
 			float barBaseOffset = (mChartInfo.getBarBase() - mChartInfo.getAxisMin()) * cellSize / axisSize;
-	
+
 			if (mChartInfo.useProportionalFractions())
 				mChartInfo.initializeAbsValueFactor(1, catCount);
 			else
@@ -1475,7 +1475,7 @@ public class JVisualization3D extends JVisualization implements ComponentListene
 			mScreenZoom = mAAFactor * cScreenZoom * (float)Math.min(bounds.width, bounds.height);
 			mScreenCenterX = mAAFactor * (bounds.x + bounds.width / 2);
 			mScreenCenterY = mAAFactor * (bounds.y + bounds.height / 2);
-	
+
 			initializeMoleculeCoordinates(g, mAAFactor*bounds.width, mAAFactor*bounds.height);
 			calculateMatrix();
 			}
@@ -1655,7 +1655,7 @@ public class JVisualization3D extends JVisualization implements ComponentListene
 
 		for (int i=0; i<12; i++)
 			mEdgeHidden[i] = false;
-		
+
 		for (int i=0; i<6; i++) {
 			Point3i p1 = mScreenCorner[cPointOfFace[cCube][i][0]];
 			Point3i p2 = mScreenCorner[cPointOfFace[cCube][i][1]];
@@ -1726,7 +1726,7 @@ public class JVisualization3D extends JVisualization implements ComponentListene
 				int surplusX = showArrow ? (x2-x1) / 20 : 0;
 				int surplusY = showArrow ? (y2-y1) / 20 : 0;
 				int surplusZ = showArrow ? (z2-z1) / 20 : 0;
-	
+
 				String label = null;
 				if (mAxisIndex[i] != -1)
 					label = getAxisTitle(mAxisIndex[i]);
@@ -1735,7 +1735,7 @@ public class JVisualization3D extends JVisualization implements ComponentListene
 							: mChartType.getMode() == ChartType.cModePercent ? "Percent"
 							: mChartType.getMode() == ChartType.cModeCountLog ? "Log(Count)"
 							: CHART_MODE_AXIS_TEXT[mChartType.getMode()]+"("+mTableModel.getColumnTitle(mChartType.getColumn())+")");
-	
+
 				Point3i base = new Point3i(x2+surplusX, y2+surplusY, z2+surplusZ);
 				Point3i tip = new Point3i(x2+2*surplusX, y2+2*surplusY, z2+2*surplusZ);
 
@@ -1744,10 +1744,10 @@ public class JVisualization3D extends JVisualization implements ComponentListene
 					mG3D.setColix(Graphics3D.getColix(0xFF000000 | getContrastGrey(0.8f).getRGB()));
 					mG3D.fillCone(Graphics3D.ENDCAPS_FLAT, (int) (mScreenZoom / 30), base, tip);
 					}
-	
+
 				mG3D.setColix(Graphics3D.getColix(0xFF000000 | getContrastGrey(0.8f).getRGB()));
 				mG3D.drawLine(x1, y1, z1, x2+surplusX, y2+surplusY, z2+surplusZ);
-	
+
 				if (label != null && label.length() != 0) {
 					applyZoomToFontSize(mScreenZoom * cLocation / mScreenCorner[cCornerOfEdge[i][1]].z);
 
@@ -1767,7 +1767,7 @@ public class JVisualization3D extends JVisualization implements ComponentListene
 						// Graphics3D does not support font rotation in space. Thus, a satisfactory solution would be difficult.
 						}
 					}
-	
+
 				}
 			}
 
@@ -2064,7 +2064,7 @@ public class JVisualization3D extends JVisualization implements ComponentListene
 			Point3f t = new Point3f(p1);
 			Point3i st1 = new Point3i();
 			Point3i st2 = new Point3i();
-	
+
 			mG3D.setColix(Graphics3D.getColix(0xFF000000 | getContrastGrey(0.5f, getGraphFaceColor()).getRGB()));
 			for (int i=0; i<10; i++) {
 				screenPosition3D(t, st1);
@@ -2084,7 +2084,7 @@ public class JVisualization3D extends JVisualization implements ComponentListene
 				float ly = 0.5f * (float)metrics.getHeight();
 				float dx = s2.x - s1.x;
 				float dy = s2.y - s1.y;
-	
+
 				float fx,fy;
 				if (dy == 0) {
 					fy = 0.0f;
@@ -2094,28 +2094,28 @@ public class JVisualization3D extends JVisualization implements ComponentListene
 					fy = 1.0f/(float)Math.sqrt(1.0+dx*dx/(dy*dy));
 					if (dy < 0)
 						fy = -fy;
-	
+
 					fx = fy*dx/dy;
 					}
-	
+
 				mG3D.setColix(Graphics3D.getColix(0xFF000000 | getContrastGrey(0.80f).getRGB()));
 				mG3D.drawStringNoSlab(label, null, s2.x+(int)((1.3*fx-1.0)*lx), s2.y-3+(int)((1.2*fy+1.0)*ly), s2.z);
 				}
 			else if (mScaleMolecule[axis] != null) {
 				if (mScaleMolecule[axis][index] != null) {
 					float zoom = mScreenZoom * cLocation / s2.z;
-		
+
 					double axisLength = mAxisVisMax[axis] - mAxisVisMin[axis];
 					if (axisLength > cZoomStopMolCount)
 						zoom *= cZoomStopMolCount/(float)axisLength;
-		
+
 					mScaleMolecule[axis][index].zoomAndRotate(zoom, 0.0f, false);
 					float l = 0.5f * zoom * cMolsizeFactor * (float)mMoleculeAxisSize[axis];
 					float dx = s2.x - s1.x;
 					float dy = s2.y - s1.y;
-		
+
 					float f = 1.2f * l / (float)Math.sqrt(dx*dx+dy*dy);
-		
+
 					drawScaleMolecule(mG3D, (int)(s2.x+f*dx), (int)(s2.y+f*dy), s2.z, axis, index);
 					}
 				}
@@ -2161,7 +2161,7 @@ public class JVisualization3D extends JVisualization implements ComponentListene
 
 		// If two markers with equal coordinates are drawn in a Graphics3D
 		// then the first to be drawn is the one finally visible!
-		// This is inverse to the JVisualization2D and since 
+		// This is inverse to the JVisualization2D and since
 		for (int i=mDataPoints-1; i>=0; i--) {
 			boolean drawLabels = false;
 			if (isVisible(mPoint[i])) {
@@ -2209,7 +2209,7 @@ public class JVisualization3D extends JVisualization implements ComponentListene
 				}
 
 			if (!drawLabels)
-				mPoint[i].removeNonCustomLabelPositions();
+				mPoint[i].removeAllLabelPositions();
 			}
 		}
 
@@ -2421,7 +2421,7 @@ public class JVisualization3D extends JVisualization implements ComponentListene
 				color1 = VisualizationColor.grayOutColor(color1);
 			if (grayOut2)
 				color2 = VisualizationColor.grayOutColor(color2);
-	
+
 			if ((int)mAbsoluteConnectionLineWidth == 1)
 				mG3D.drawLine(Graphics3D.getColix(color1.getRGB()),Graphics3D.getColix(color2.getRGB()),
 							  x1, y1, z1, x2, y2, z2);
@@ -2433,7 +2433,7 @@ public class JVisualization3D extends JVisualization implements ComponentListene
 		else {
 			if (grayOut1)
 				color1 = VisualizationColor.grayOutColor(color1);
-	
+
 			mG3D.setColix(Graphics3D.getColix(color1.getRGB()));
 
 			if ((int)mAbsoluteConnectionLineWidth == 1)
@@ -2526,7 +2526,7 @@ public class JVisualization3D extends JVisualization implements ComponentListene
 		int			faceCount,type;
 		float		size;
 		Rectangle	bounds;
-	
+
 		public ComposedObject(int type, Point3f[] point, int[][] pointOfFace) {
 			this.type = type;
 			this.point = point;
@@ -2541,7 +2541,7 @@ public class JVisualization3D extends JVisualization implements ComponentListene
 				this.faceCount = pointOfFace.length;
 			this.bounds = new Rectangle();
 			}
-	
+
 		void calculate(float size, int xoffset, int yoffset, int zoffset) {
 			this.size = size;
 			float f = this.size / mScreenZoom;
@@ -2676,7 +2676,7 @@ public class JVisualization3D extends JVisualization implements ComponentListene
 
 			return bounds;
 			}
-		
+
 		void draw(short colix) {
 			mG3D.setColix(colix);
 			switch (type) {
@@ -2943,7 +2943,7 @@ public class JVisualization3D extends JVisualization implements ComponentListene
 			}
 */
 		/**
-		 * 
+		 *
 		 * @param rgb buffer for stereo image
 		 * @param rgb1 left eye buffer
 		 * @param rgb2 right eye buffer

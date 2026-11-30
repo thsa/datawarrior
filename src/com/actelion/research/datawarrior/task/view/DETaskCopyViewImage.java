@@ -597,7 +597,7 @@ public class DETaskCopyViewImage extends AbstractViewTask implements ActionListe
 					else {
 						int width = size.width;
 						int height = (viewComponent instanceof JStructureGrid) ?
-								((JStructureGrid)viewComponent).getTotalHeight(width) : size.height;
+								((JStructureGrid)viewComponent).getTotalHeight(width, dpi/75) : size.height;
 						g2d = prepareSVG(width, height);
 
 						paintViewInSVG(viewComponent, new Rectangle(0, 0, width, height), dpi/75, transparentBG, g2d);
@@ -744,8 +744,8 @@ public class DETaskCopyViewImage extends AbstractViewTask implements ActionListe
 			return image;
 			}
 		else if (viewComponent instanceof JStructureGrid) {
-			int height = ((JStructureGrid)viewComponent).getTotalHeight(bounds.width);
-			image = createTransparentImage(bounds.width, bounds.height);
+			int height = ((JStructureGrid)viewComponent).getTotalHeight(bounds.width, fontScaling);
+			image = createTransparentImage(bounds.width, height);
 			Graphics imageG = image.getGraphics();
 			if (!transparentBG) {
 				imageG.setColor(Color.WHITE);

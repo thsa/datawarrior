@@ -246,6 +246,9 @@ public abstract class AbstractSmoothDistributionPlot extends AbstractDistributio
 					labelHelper.drawLabelLines(vp, fg, labelComposite);
 					((JVisualization2D)mVisualization).drawMarkerLabels(labelHelper.getLabelInfo(), fg, bg, fg, false, labelComposite);
 				}
+				else {
+					vp.removeAllLabelPositions();
+				}
 			}
 
 			if (labelComposite != null)

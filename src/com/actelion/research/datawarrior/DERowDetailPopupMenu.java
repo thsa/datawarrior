@@ -2,11 +2,11 @@
  * Copyright 2017 Idorsia Pharmaceuticals Ltd., Hegenheimermattweg 91, CH-4123 Allschwil, Switzerland
  *
  * This file is part of DataWarrior.
- * 
+ *
  * DataWarrior is free software: you can redistribute it and/or modify it under the terms of the
  * GNU General Public License as published by the Free Software Foundation, either version 3 of
  * the License, or (at your option) any later version.
- * 
+ *
  * DataWarrior is distributed in the hope that it will be useful, but WITHOUT ANY WARRANTY;
  * without even the implied warranty of MERCHANTABILITY or FITNESS FOR A PARTICULAR PURPOSE.
  * See the GNU General Public License for more details.
@@ -75,6 +75,8 @@ public class DERowDetailPopupMenu extends JPopupMenu implements ActionListener {
 
 	private static final String GOOGLE_PATENT_URL = "https://patents.google.com/?q=%s&oq=%s";
 	private static final String GOOGLE_SCHOLAR_URL = "https://patents.google.com/?q=%s&patents=false&scholar&oq=%s";
+
+	private static final int MAX_KEY_LENGTH_IN_MENU = 64;
 
 	private static final String SPAYA_DEFAULT = "spaya.ai";
 	private static final String SPAYA_URL = "https://"+SPAYA_DEFAULT+"/retro/21f39dab-8add-4a96-98b6-fa3efaf8e471?smiles=%s";
@@ -504,8 +506,10 @@ public class DERowDetailPopupMenu extends JPopupMenu implements ActionListener {
 									boolean encode = !"false".equalsIgnoreCase(mTableModel.getColumnProperty(column, CompoundTableModel.cColumnPropertyLookupEncode+i));
 									if (name != null && url != null) {	// just to make sure
 										if (key.length == 1) {
-											String what = url.equals("%s") ? key[0] : name+" of "+key[0];
+											String what = url.equals("%s") ? shortenKey(key[0]) : name+" of "+shortenKey(key[0]);
 											JMenuItem item = new JMenuItem("Open "+what+" in Web-Browser");
+											if (key[0].length() > MAX_KEY_LENGTH_IN_MENU)
+												item.setToolTipText(wrapLongToolTipText(key[0]));
 											item.addActionListener(this);
 											try {
 												String k = removeMinus ? key[0].replace("-", "") : key[0];
@@ -687,7 +691,9 @@ public class DERowDetailPopupMenu extends JPopupMenu implements ActionListener {
 				add(item);
 				}
 			else if (key.length == 1) {
-				JMenuItem item = new JMenuItem("Open "+mTableModel.getColumnTitle(column)+" "+key[0]+" in "+name);
+				JMenuItem item = new JMenuItem("Open "+mTableModel.getColumnTitle(column)+" "+shortenKey(key[0])+" in "+name);
+				if (key[0].length() > MAX_KEY_LENGTH_IN_MENU)
+					item.setToolTipText(wrapLongToolTipText(key[0]));
 				item.addActionListener(this);
 				item.setActionCommand(LAUNCH+command+"\t"+option+decorated[0]);
 				add(item);
@@ -712,7 +718,9 @@ public class DERowDetailPopupMenu extends JPopupMenu implements ActionListener {
 				path = "";
 
 			if (key.length == 1) {
-				JMenuItem item = new JMenuItem("Open "+mTableModel.getColumnTitle(column)+" '"+key[0]+"' in external application");
+				JMenuItem item = new JMenuItem("Open "+mTableModel.getColumnTitle(column)+" '"+shortenKey(key[0])+"' in external application");
+				if (key[0].length() > MAX_KEY_LENGTH_IN_MENU)
+					item.setToolTipText(wrapLongToolTipText(key[0]));
 				item.addActionListener(this);
 				item.setActionCommand(OPEN_EXTERNAL+path+DataWarrior.getApplication().resolvePathVariables(key[0]));
 				add(item);
@@ -942,6 +950,26 @@ public class DERowDetailPopupMenu extends JPopupMenu implements ActionListener {
 				}
 			}
 		}
+
+	/**
+	 * Cell values may be very long. Menu items showing them would make the entire popup menu as wide.
+	 * @param key
+	 * @return key itself or its shortened version
+	 */
+	private String shortenKey(String key) {
+		return (key.length() <= MAX_KEY_LENGTH_IN_MENU) ? key : key.substring(0, MAX_KEY_LENGTH_IN_MENU-3).concat("...");
+		}
+
+	private String wrapLongToolTipText(String text) {
+		StringBuilder wrapped = new StringBuilder("<html>");
+		for (int i=0; i<text.length(); i+=MAX_KEY_LENGTH_IN_MENU) {
+			if (i != 0)
+				wrapped.append("<br>");
+			wrapped.append(text.substring(i, Math.min(text.length(), i + 80)));
+		}
+		wrapped.append("</html>");
+		return wrapped.toString();
+	}
 
 	private String decorateKey(String key, String decoration) {
 		if (decoration != null)

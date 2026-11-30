@@ -179,7 +179,7 @@ public class DETaskCreateTSNEVisualization extends ConfigurableTask {
 
 	@Override
 	public String getHelpURL() {
-		return "/html/help/me.html#TSNE";
+		return "/html/help/ml.html#TSNE";
 		}
 
 	@Override

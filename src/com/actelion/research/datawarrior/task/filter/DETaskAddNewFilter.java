@@ -289,7 +289,7 @@ public class DETaskAddNewFilter extends ConfigurableTask implements ActionListen
 
 		if (type == JFilterPanel.FILTER_TYPE_DOUBLE) {
 			String text = columnName+" "+FILTER_NAME[type];
-            return mTableModel.isColumnDataComplete(column) ? text : text+" ";
+            return (column < 0 || mTableModel.isColumnDataComplete(column)) ? text : text+" ";
 			}
 
 		if (column == JFilterPanel.PSEUDO_COLUMN_ALL_COLUMNS)

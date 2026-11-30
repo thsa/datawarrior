@@ -2,11 +2,11 @@
  * Copyright 2017 Idorsia Pharmaceuticals Ltd., Hegenheimermattweg 91, CH-4123 Allschwil, Switzerland
  *
  * This file is part of DataWarrior.
- * 
+ *
  * DataWarrior is free software: you can redistribute it and/or modify it under the terms of the
  * GNU General Public License as published by the Free Software Foundation, either version 3 of
  * the License, or (at your option) any later version.
- * 
+ *
  * DataWarrior is distributed in the hope that it will be useful, but WITHOUT ANY WARRANTY;
  * without even the implied warranty of MERCHANTABILITY or FITNESS FOR A PARTICULAR PURPOSE.
  * See the GNU General Public License for more details.
@@ -95,7 +95,7 @@ public class JFormView extends JPanel implements FormObjectListener,Printable {
 	public AbstractFormObject addFormObject(String key, String type) {
 			// works together with a final call to createDefaultLayout()
 			// which then physically adds all form objects to the form
-			// this function does not set set the form objects initial content
+			// this function does not set the form object's initial content
 		AbstractFormObject formObject = mObjectFactory.createFormObject(key, type);
 		if (formObject != null) {
 			formObject.setFont(getFont());
@@ -291,7 +291,7 @@ public class JFormView extends JPanel implements FormObjectListener,Printable {
 					if (mLayoutDesc[i][j] == TableLayoutConstants.FILL)
 						size[j] = remainingSize;
 				}
-			
+
 			coord[i] = new double[mLayoutDesc[i].length+1];
 			coord[i][0] = (i == 0) ? bounds.x : bounds.y;
 			for (int j=0; j<mLayoutDesc[i].length; j++)

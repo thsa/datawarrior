@@ -307,17 +307,17 @@ class WebEventDispatcher implements EventDispatcher {
 				allowDrag=!(origin.getX()<limit[0] && origin.getY()<limit[1]);
 			}
 			// avoid selection with mouse dragging, allowing dragging the scrollbars
-			if (event.getEventType().equals(MouseEvent.MOUSE_DRAGGED)) {
+			if (event.getEventType().equals(MouseEvent.MOUSE_DRAGGED) && !isEditableElementFocused()) {
 				if(!allowDrag){
 					event.consume();
 				}
 			}
 			// Avoid selection of word, line, paragraph with mouse click
-			if(m.getClickCount()>1){
+			if (m.getClickCount()>1 && !isEditableElementFocused()){
 				event.consume();
 			}
 		}
-		if (event instanceof KeyEvent k && event.getEventType().equals(KeyEvent.KEY_PRESSED)){
+		if (event instanceof KeyEvent k && event.getEventType().equals(KeyEvent.KEY_PRESSED) && !isEditableElementFocused()){
 
 			// only allow navigation keys
 			if (k.getCode() != KeyCode.LEFT
@@ -343,6 +343,13 @@ class WebEventDispatcher implements EventDispatcher {
 			}*/
 		}
 		return oldDispatcher.dispatchEvent(event, tail);
+	}
+
+	private boolean isEditableElementFocused() {
+		Object result = view.getEngine().executeScript(
+				"(function(){var e=document.activeElement;if(!e)return false;" +
+				"var t=e.tagName;return t==='INPUT'||t==='TEXTAREA'||t==='SELECT';})()");
+		return Boolean.TRUE.equals(result);
 	}
 
 	private double[] getLimit() {

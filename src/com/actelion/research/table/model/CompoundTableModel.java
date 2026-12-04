@@ -5006,7 +5006,9 @@ public class CompoundTableModel extends AbstractTableModel
 					if (commaIndex != -1 && entry[i].indexOf(',', commaIndex+1) == -1)
 						entry[i] = entry[i].replace(',', '.');
 
-					float v = Float.parseFloat(entry[i].startsWith("=") || entry[i].startsWith("~") ? entry[i].substring(1) : entry[i]);
+					float v = tryParseTime(entry[i]);
+					if (Float.isNaN(v))
+						v = Float.parseFloat(entry[i].startsWith("=") || entry[i].startsWith("~") ? entry[i].substring(1) : entry[i]);
 					if (logarithmic) {
 						if (v <= 0) {
 							mParseDoubleModifier = "";
@@ -5154,6 +5156,35 @@ public class CompoundTableModel extends AbstractTableModel
 				valueWithoutModifierCount, valueWithModifierCount, valueWithoutModifierSum);
 		return mean;
 		}
+
+	/**
+	 * @param value
+	 * @return time in hours; allowed hh:mm and hh:mm:ss
+	 */
+	private float tryParseTime(String value) {
+		int length = value.length();
+		if (length < 5 || length == 6)
+			return Float.NaN;
+		for (int i=0; i<length; i++) {
+			if ((i==length-3 || i==length-6)) {
+				if (value.charAt(length - 3) != ':')
+					return Float.NaN;
+				}
+			else {
+				if (!Character.isDigit(value.charAt(i)))
+					return Float.NaN;
+				if ((i==length-2 || i==length-5) && value.charAt(length - 2) > '5')
+					return Float.NaN;
+				}
+			}
+		if (length == 5)
+			return Float.parseFloat(value.substring(0, 2))
+				 + Float.parseFloat(value.substring(3))/60f;
+		else
+			return Float.parseFloat(value.substring(0, length-6))
+				 + Float.parseFloat(value.substring(length-5, length-3))/60f
+				 + Float.parseFloat(value.substring(length-2))/3600f;
+	}
 
 	private void calculateStandardDeviation(float[] value1, float[] value2, int count1, int count2, float mean) {
 		double stdDev = 0f;
@@ -6124,7 +6155,7 @@ class EntryAnalysis {
 		mIsEmpty = (entry == null);
 		if (!mIsEmpty) {
 			entry = entry.trim();
-			if (entry.length() == 0)
+			if (entry.isEmpty())
 				mIsEmpty = true;
 			}
 		if (!mIsEmpty) {

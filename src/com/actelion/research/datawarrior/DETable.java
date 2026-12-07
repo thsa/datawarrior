@@ -35,7 +35,6 @@ import com.actelion.research.table.MultiLineCellRenderer;
 import com.actelion.research.table.model.*;
 import com.actelion.research.table.view.CellDecorationPainter;
 import com.actelion.research.table.view.VisualizationColor;
-import com.actelion.research.util.BrowserControl;
 import com.actelion.research.util.DoubleFormat;
 import info.clearthought.layout.TableLayout;
 
@@ -182,7 +181,7 @@ public class DETable extends JTableWithRowNumbers implements ActionListener,Comp
 						CompoundTableModel tableModel = (CompoundTableModel)getModel();
 						String url = new LookupURLBuilder(tableModel).getURL(rowAtPoint(p), column, entry, entryNo);
 						if (url != null)
-							BrowserControl.displayURL(url);
+							DELinkOpener.open(DETable.this, url);
 						}
 					}
 				else if (isSelectedFilledCell(e.getPoint())) {

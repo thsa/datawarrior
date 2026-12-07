@@ -148,6 +148,11 @@ public class ExplanationView extends JFXPanel implements CompoundTableConstants,
 		String text = (String)mTableModel.getExtensionData(cExtensionNameFileExplanation);
 
 		if (text != null) {
+			// We allow to define variables as system properties, e.g. specific server URLs
+			text = resolveVariable("$DW_SYSPROP(", text, key -> System.getProperty(key) );
+		}
+
+		if (text != null) {
 			// We allow including and resolving specific content from the preferences
 			text = resolveVariable("$DW_PREFERENCES(", text, key -> {
 				int index3 = key.lastIndexOf('.');
@@ -191,7 +196,6 @@ public class ExplanationView extends JFXPanel implements CompoundTableConstants,
 				return null;
 			});
 		}
-
 		setText(text);
 	}
 
@@ -317,31 +321,28 @@ class WebEventDispatcher implements EventDispatcher {
 				event.consume();
 			}
 		}
-		if (event instanceof KeyEvent k && event.getEventType().equals(KeyEvent.KEY_PRESSED) && !isEditableElementFocused()){
 
-			// only allow navigation keys
-			if (k.getCode() != KeyCode.LEFT
-			 && k.getCode() != KeyCode.RIGHT
-			 && k.getCode() != KeyCode.UP
-			 && k.getCode() != KeyCode.DOWN
-			 && k.getCode() != KeyCode.PAGE_UP
-			 && k.getCode() != KeyCode.PAGE_DOWN
-			 && k.getCode() != KeyCode.HOME
-			 && k.getCode() != KeyCode.END
-			 && !(k.getCode() == KeyCode.C && (k.isControlDown() || k.isMetaDown()))
-			)
-				event.consume();
-
-/*			// Avoid copy with Ctrl+C or Ctrl+Insert
-			if((k.getCode().equals(KeyCode.C) || k.getCode().equals(KeyCode.INSERT)) && k.isControlDown()){
-				event.consume();
+		if (event instanceof KeyEvent k /* && event.getEventType().equals(KeyEvent.KEY_PRESSED)*/) {
+			if (isEditableElementFocused()) {
+				// don't allow TAB to switch focus to next form object
+				if (k.getCode() == KeyCode.TAB)
+					event.consume();
 			}
-			// Avoid selection with shift+Arrow
-			if(k.isShiftDown() && (k.getCode().equals(KeyCode.RIGHT) || k.getCode().equals(KeyCode.LEFT) ||
-					k.getCode().equals(KeyCode.UP) || k.getCode().equals(KeyCode.DOWN))){
-				event.consume();
-			}*/
+			else {
+				// only allow navigation keys and Ctrl-C for 'Copy'
+				if (k.getCode() != KeyCode.LEFT
+				 && k.getCode() != KeyCode.RIGHT
+				 && k.getCode() != KeyCode.UP
+				 && k.getCode() != KeyCode.DOWN
+				 && k.getCode() != KeyCode.PAGE_UP
+				 && k.getCode() != KeyCode.PAGE_DOWN
+				 && k.getCode() != KeyCode.HOME
+				 && k.getCode() != KeyCode.END
+				 && !(k.getCode() == KeyCode.C && (k.isControlDown() || k.isMetaDown())))
+					event.consume();
+				}
 		}
+
 		return oldDispatcher.dispatchEvent(event, tail);
 	}
 

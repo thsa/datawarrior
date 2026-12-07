@@ -1,6 +1,7 @@
 package com.actelion.research.table;
 
 import com.actelion.research.chem.io.CompoundTableConstants;
+import com.actelion.research.datawarrior.DELinkOpener;
 import com.actelion.research.table.model.CompoundTableModel;
 import com.actelion.research.util.ByteArrayComparator;
 
@@ -75,6 +76,9 @@ public class LookupURLBuilder {
 			String url = mTableModel.getColumnProperty(column, CompoundTableConstants.cColumnPropertyLookupURL + 0);
 			if (url == null)
 				return null;
+
+			if ("true".equals(mTableModel.getColumnProperty(column, CompoundTableConstants.cColumnPropertyLookupIsUserSet)))
+				return DELinkOpener.qualifiesAsLink(entry, true) ? entry : null;
 
 			if (CompoundTableConstants.cColumnPropertyLookupFilterRemoveMinus.equals(
 					mTableModel.getColumnProperty(column, CompoundTableConstants.cColumnPropertyLookupFilter + 0)))

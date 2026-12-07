@@ -49,7 +49,7 @@ public class DEStructureNameResolver implements IStructureNameResolver {
 
 	@Override
 	public StereoMolecule resolveRemote(String name) {
-		if (name == null || name.length() == 0 || name.length() > MAX_NAME_LENGTH)
+		if (name == null || name.isEmpty() || name.length() > MAX_NAME_LENGTH)
 			return null;
 
 		name = name.trim();
@@ -57,7 +57,7 @@ public class DEStructureNameResolver implements IStructureNameResolver {
 		if (sCommunicator == null)
 			sCommunicator = new N2SCommunicator(null, "datawarrior");
 		String idcode = null;
-		if (name != null && name.length() != 0) {
+		if (!name.isEmpty()) {
 			if (sNameMap != null)
 				idcode = sNameMap.get(name);
 
@@ -94,7 +94,7 @@ public class DEStructureNameResolver implements IStructureNameResolver {
 		ArrayList<String> unknownList = new ArrayList<>();
 		StringBuilder names = new StringBuilder();
 		for (String name:nameList) {
-			if (name.length() != 0 && name.length() <= MAX_NAME_LENGTH) {
+			if (!name.isEmpty() && name.length() <= MAX_NAME_LENGTH) {
 				if (sNameMap == null || sNameMap.get(name) == null) {
 					unknownList.add(name);
 					names.append(name);
@@ -104,21 +104,21 @@ public class DEStructureNameResolver implements IStructureNameResolver {
 			}
 
 		String remoteResult = "";
-		if (names.length() != 0) {
+		if (!names.isEmpty()) {
 			remoteResult = sCommunicator.getIDCodeList(names.toString());
 
 			if (sCommunicator.hasConnectionProblem())
 				return null;
 			}
 
-		if (remoteResult.length() != 0) {
+		if (!remoteResult.isEmpty()) {
 			BufferedReader reader = new BufferedReader(new StringReader(remoteResult));
 			try {
 				for (int i=0; i<unknownList.size(); i++) {
 					String idcode = reader.readLine();
 					if (idcode == null)
 						break;
-					if (idcode.length() != 0) {
+					if (!idcode.isEmpty()) {
 						if (sNameMap == null)
 							sNameMap = new TreeMap<>();
 						sNameMap.put(unknownList.get(i), idcode);
@@ -132,7 +132,7 @@ public class DEStructureNameResolver implements IStructureNameResolver {
 		if (sNameMap != null) {
 			for (int i=0; i<nameList.length; i++) {
 				String name = nameList[i];
-				if (name.length() != 0) {
+				if (!name.isEmpty()) {
 					String idcode = sNameMap.get(name);
 					if (idcode != null)
 						result[i] = idcode;

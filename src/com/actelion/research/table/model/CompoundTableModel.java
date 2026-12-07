@@ -5007,8 +5007,19 @@ public class CompoundTableModel extends AbstractTableModel
 						entry[i] = entry[i].replace(',', '.');
 
 					float v = tryParseTime(entry[i]);
-					if (Float.isNaN(v))
-						v = Float.parseFloat(entry[i].startsWith("=") || entry[i].startsWith("~") ? entry[i].substring(1) : entry[i]);
+					if (Float.isNaN(v)) {
+						try {
+							v = Float.parseFloat(entry[i].startsWith("=") || entry[i].startsWith("~") ? entry[i].substring(1) : entry[i]);
+							}
+						catch (NumberFormatException nfe) {
+							// If the column is explicitly set to be numerical, then text entries of multi-value
+							// cells, e.g. 'not determined', are skipped and the remaining numbers are used.
+							if (getExplicitDataType(column) != cDataTypeFloat
+							 && getExplicitDataType(column) != cDataTypeInteger)
+								throw nfe;
+							continue;
+							}
+						}
 					if (logarithmic) {
 						if (v <= 0) {
 							mParseDoubleModifier = "";

@@ -2,11 +2,11 @@
  * Copyright 2017 Idorsia Pharmaceuticals Ltd., Hegenheimermattweg 91, CH-4123 Allschwil, Switzerland
  *
  * This file is part of DataWarrior.
- * 
+ *
  * DataWarrior is free software: you can redistribute it and/or modify it under the terms of the
  * GNU General Public License as published by the Free Software Foundation, either version 3 of
  * the License, or (at your option) any later version.
- * 
+ *
  * DataWarrior is distributed in the hope that it will be useful, but WITHOUT ANY WARRANTY;
  * without even the implied warranty of MERCHANTABILITY or FITNESS FOR A PARTICULAR PURPOSE.
  * See the GNU General Public License for more details.
@@ -54,6 +54,7 @@ public class DETableView extends JScrollPane
 	private int					    mMouseX,mHeaderLineCount;
 	private final CompoundTableColorHandler	mColorHandler;
 	private ViewSelectionHelper 	mViewSelectionHelper;
+	private Timer					mCellStatisticsTimer;
 
 	public DETableView(DEFrame parentFrame, DEParentPane parentPane, DECompoundTableModel tableModel,
 					   CompoundTableColorHandler colorHandler, CompoundListSelectionModel selectionModel) {
@@ -69,6 +70,19 @@ public class DETableView extends JScrollPane
 		mTable.addMouseListener(this);
 		mTable.addMouseMotionListener(this);
 		mTable.setColumnSelectionAllowed(true);
+
+		// statistics of the selected cells in the status bar; the timer combines quickly following selection changes
+		mCellStatisticsTimer = new Timer(150, e -> mParentFrame.getMainFrame().getMainPane().getStatusPanel().updateCellStatistics());
+		mCellStatisticsTimer.setRepeats(false);
+		mTable.getSelectionModel().addListSelectionListener(e -> mCellStatisticsTimer.restart());
+		mTable.getColumnModel().getSelectionModel().addListSelectionListener(e -> mCellStatisticsTimer.restart());
+		mTable.addFocusListener(new FocusAdapter() {
+			@Override
+			public void focusGained(FocusEvent e) {
+				mCellStatisticsTimer.restart();
+				}
+			});
+
 		mTable.getTableHeader().setDefaultRenderer(
 				new WrappingHeaderCellRenderer(this, mTable.getTableHeader().getDefaultRenderer()));
 

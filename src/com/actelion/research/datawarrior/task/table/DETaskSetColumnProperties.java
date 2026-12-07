@@ -4,12 +4,9 @@ import com.actelion.research.chem.io.CompoundTableConstants;
 import com.actelion.research.datawarrior.DEFrame;
 import com.actelion.research.datawarrior.task.AbstractSingleColumnTask;
 import com.actelion.research.gui.hidpi.HiDPIHelper;
-import com.actelion.research.table.model.CompoundTableModel;
 import info.clearthought.layout.TableLayout;
 
 import javax.swing.*;
-import java.awt.*;
-import java.awt.event.ItemEvent;
 import java.util.HashMap;
 import java.util.Properties;
 
@@ -21,11 +18,11 @@ public class DETaskSetColumnProperties extends AbstractSingleColumnTask {
 
 	private static final String NULL = "<null>";
 
-	private DEFrame mFrame;
+	private final DEFrame mFrame;
 	private JTextArea mTextAreaProperties;
 	private JCheckBox mCheckBoxReplace;
-	private HashMap<String,String> mProperties;
-	private boolean mReplace;
+	private final HashMap<String,String> mProperties;
+	private final boolean mReplace;
 
 	public DETaskSetColumnProperties(DEFrame owner) {
 		this(owner, -1, null, false);
@@ -51,7 +48,7 @@ public class DETaskSetColumnProperties extends AbstractSingleColumnTask {
 	@Override
 	public JPanel createInnerDialogContent() {
 		int gap = HiDPIHelper.scale(8);
-		double[][] size = { {TableLayout.PREFERRED, gap/2, HiDPIHelper.scale(320) },
+		double[][] size = { {TableLayout.PREFERRED, gap>>1, HiDPIHelper.scale(320) },
 							{gap, TableLayout.PREFERRED, HiDPIHelper.scale(64), gap, TableLayout.PREFERRED, 2*gap} };
 
 		mTextAreaProperties = new JTextArea();
@@ -110,7 +107,7 @@ public class DETaskSetColumnProperties extends AbstractSingleColumnTask {
 	public boolean isConfigurationValid(Properties configuration, boolean isLive) {
 		boolean replace = !"false".equals(configuration.getProperty(PROPERTY_REPLACE));
 		HashMap<String,String> prop = decode(configuration.getProperty(PROPERTY_PROPERTIES));
-		if (!replace && prop.size() == 0) {
+		if (!replace && prop.isEmpty()) {
 			showErrorMessage("No column properties found.");
 			return false;
 			}
@@ -135,7 +132,7 @@ public class DETaskSetColumnProperties extends AbstractSingleColumnTask {
 		HashMap<String,String> prop1 = decode(previousConfiguration.getProperty(PROPERTY_PROPERTIES));
 		HashMap<String,String> prop2 = decode(currentConfiguration.getProperty(PROPERTY_PROPERTIES));
 		for (String key1:prop1.keySet())
-			if (!prop2.keySet().contains(key1))
+			if (!prop2.containsKey(key1))
 				return false;
 
 		return true;
@@ -143,7 +140,7 @@ public class DETaskSetColumnProperties extends AbstractSingleColumnTask {
 
 	private HashMap<String,String> decode(String s) {
 		HashMap<String,String> properties = new HashMap<String,String>();
-		if (s != null && s.length() != 0) {
+		if (s != null && !s.isEmpty()) {
 			String[] list = s.split("\\n");
 			for (String p:list) {
 				int index = p.indexOf('=');
@@ -157,7 +154,7 @@ public class DETaskSetColumnProperties extends AbstractSingleColumnTask {
 		}
 
 	private String encode(HashMap<String,String> properties) {
-		if (properties == null || properties.size() == 0)
+		if (properties == null || properties.isEmpty())
 			return "";
 
 		StringBuilder sb = new StringBuilder();
@@ -178,7 +175,7 @@ public class DETaskSetColumnProperties extends AbstractSingleColumnTask {
 		boolean replace = !"false".equals(configuration.getProperty(PROPERTY_REPLACE));
 		if (replace)
 			getTableModel().setColumnProperties(column, properties);
-		else if (properties != null)
+		else
 			for (String key : properties.keySet())
 				getTableModel().setColumnProperty(column, key, properties.get(key));
 

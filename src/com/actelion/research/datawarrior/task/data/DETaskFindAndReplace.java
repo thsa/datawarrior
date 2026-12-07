@@ -34,6 +34,7 @@ import info.clearthought.layout.TableLayout;
 import javax.swing.*;
 import javax.swing.table.TableColumnModel;
 import java.awt.*;
+import java.awt.datatransfer.DataFlavor;
 import java.awt.event.ActionEvent;
 import java.awt.event.ActionListener;
 import java.util.ArrayList;
@@ -69,13 +70,15 @@ public class DETaskFindAndReplace extends ConfigurableTask implements ActionList
 	private static final int cModeSelectedOnly = 1;
 	private static final int cModeVisibleOnly = 2;
 
-	private static final String[] WHAT_NAME = { "Find this:", "Find regex:", "Find <empty>", "Find <any>", "Find <start>", "Find <end>" };
+	private static final String[] WHAT_NAME = { "Find this:", "Find regex:", "Find <newline>", "Find <empty>", "Find <any>", "Find <start>", "Find <end>" };
 	private static final int WHAT_THIS = 0;
 	private static final int WHAT_REGEX = 1;
-	private static final int WHAT_EMPTY = 2;
-	private static final int WHAT_ANY = 3;
-	private static final int WHAT_START = 4;
-	private static final int WHAT_END = 5;
+	private static final int WHAT_NEWLINE = 2;
+	private static final int WHAT_EMPTY = 3;
+	private static final int WHAT_ANY = 4;
+	private static final int WHAT_START = 5;
+	private static final int WHAT_END = 6;
+	private static final String CODE_WHAT_NEWLINE = "<newline>";
 	private static final String CODE_WHAT_EMPTY = "<empty>";
 	private static final String CODE_WHAT_ANY = "<any>";
 	private static final String CODE_WHAT_START = "<start>";
@@ -153,7 +156,7 @@ public class DETaskFindAndReplace extends ConfigurableTask implements ActionList
 								  TableLayout.PREFERRED, gap, TableLayout.PREFERRED, gap>>1, TableLayout.PREFERRED, gap, TableLayout.PREFERRED, gap} };
 		mDialogPanel.setLayout(new TableLayout(size));
 
-		mDialogPanel.add(new JLabel("Column:", SwingConstants.RIGHT), "1,1");
+		mDialogPanel.add(new JLabel("Target column:", SwingConstants.RIGHT), "1,1");
 		mDialogPanel.add(mComboBoxColumn, "3,1");
 		if (mCheckBoxIsStructureColumn != null)
 			mDialogPanel.add(mCheckBoxIsStructureColumn, "3,3");
@@ -164,7 +167,7 @@ public class DETaskFindAndReplace extends ConfigurableTask implements ActionList
 		mDialogPanel.add(mCheckBoxCaseSensitive, "3,9");
 
 		mComboBoxMode = new JComboBox<>(MODE_NAME);
-		mDialogPanel.add(new JLabel("Target:", SwingConstants.RIGHT), "1,13");
+		mDialogPanel.add(new JLabel("Target rows:", SwingConstants.RIGHT), "1,13");
 		mDialogPanel.add(mComboBoxMode, "3,13");
 
 		mIsStructureMode = false;
@@ -304,7 +307,8 @@ public class DETaskFindAndReplace extends ConfigurableTask implements ActionList
 			configuration.setProperty(PROPERTY_ALLOW_SUBSTITUENTS, mCheckBoxAllowSubstituents.isSelected() ? "true" : "false");
 			}
 		else {
-			String what = (mComboBoxWhat.getSelectedIndex() == WHAT_ANY) ? CODE_WHAT_ANY
+			String what = (mComboBoxWhat.getSelectedIndex() == WHAT_NEWLINE) ? CODE_WHAT_NEWLINE
+						: (mComboBoxWhat.getSelectedIndex() == WHAT_ANY) ? CODE_WHAT_ANY
 					    : (mComboBoxWhat.getSelectedIndex() == WHAT_EMPTY) ? CODE_WHAT_EMPTY
 						: (mComboBoxWhat.getSelectedIndex() == WHAT_START) ? CODE_WHAT_START
 						: (mComboBoxWhat.getSelectedIndex() == WHAT_END) ? CODE_WHAT_END
@@ -353,7 +357,9 @@ public class DETaskFindAndReplace extends ConfigurableTask implements ActionList
 				mStructureFieldWhat.getMolecule().clear();
 				}
 			else {
-				if (what.equals(CODE_WHAT_ANY))
+				if (what.equals(CODE_WHAT_NEWLINE))
+					mComboBoxWhat.setSelectedIndex(WHAT_NEWLINE);
+				else if (what.equals(CODE_WHAT_ANY))
 					mComboBoxWhat.setSelectedIndex(WHAT_ANY);
 				else if (what.equals(CODE_WHAT_EMPTY))
 					mComboBoxWhat.setSelectedIndex(WHAT_EMPTY);
@@ -383,7 +389,9 @@ public class DETaskFindAndReplace extends ConfigurableTask implements ActionList
 			}
 		else {
 			updateInputFields(false);
-			if (what.equals(CODE_WHAT_ANY))
+			if (what.equals(CODE_WHAT_NEWLINE))
+				mComboBoxWhat.setSelectedIndex(WHAT_NEWLINE);
+			else if (what.equals(CODE_WHAT_ANY))
 				mComboBoxWhat.setSelectedIndex(WHAT_ANY);
 			else if (what.equals(CODE_WHAT_EMPTY))
 				mComboBoxWhat.setSelectedIndex(WHAT_EMPTY);
@@ -585,13 +593,36 @@ public class DETaskFindAndReplace extends ConfigurableTask implements ActionList
 		else
 			mComboBoxColumn.setSelectedItem(mTableModel.getColumnTitle(selectedColumn));
 
+		String defaultWith = getSingleClipboardValue();
 		mTextFieldWhat.setText("");
-		mTextFieldWith.setText("");
+		mTextFieldWith.setText(defaultWith);
 		mCheckBoxCaseSensitive.setSelected(false);
-		mComboBoxWhat.setSelectedIndex(WHAT_THIS);
+		mComboBoxWhat.setSelectedIndex(defaultWith.isEmpty() ? WHAT_THIS : WHAT_ANY);
 		mComboBoxMode.setSelectedIndex(selectedColumn == -1 ? cModeAllRows : cModeSelectedOnly);
 
 		enableWhatFields();
+		}
+
+	/**
+	 * @return clipboard content, if it is one value (no TAB and no line break), otherwise an empty String
+	 */
+	private String getSingleClipboardValue() {
+		try {
+			String s = (String)Toolkit.getDefaultToolkit().getSystemClipboard().getData(DataFlavor.stringFlavor);
+			if (s == null)
+				s = "";
+			else
+				s = s.trim();
+
+			for (int i=0; i<s.length(); i++)
+				if (s.charAt(i) < ' ')
+					return "";
+
+			return s;
+			}
+		catch (Exception e) {
+			return "";
+			}
 		}
 
 	private boolean qualifiesAsColumn(int column) {
@@ -625,6 +656,10 @@ public class DETaskFindAndReplace extends ConfigurableTask implements ActionList
 		else {
 			boolean isRegex = "true".equals(configuration.getProperty(PROPERTY_IS_REGEX));
 			boolean isCaseSensitive = "true".equals(configuration.getProperty(PROPERTY_CASE_SENSITIVE));
+			if (what.equals(CODE_WHAT_NEWLINE)) {
+				mode = WHAT_THIS;
+				what = "\n";
+			}
 			replaceText(what, with, targetColumn, isRegex, isCaseSensitive, mode);
 			}
 		}
@@ -993,6 +1028,8 @@ public class DETaskFindAndReplace extends ConfigurableTask implements ActionList
 				if (rowChanged[row])
 					rows++;
 
+			if ("\n".equals(what))
+				what = "<newline>";
 			String msg = what.equals(CODE_WHAT_ANY) ?
 					"The cell content was replaced " + mReplacements + " times in " + mColumns + " columns."
 							  : what.equals(CODE_WHAT_EMPTY) ?

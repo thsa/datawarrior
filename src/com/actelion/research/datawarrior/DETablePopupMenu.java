@@ -34,6 +34,8 @@ import com.actelion.research.util.DoubleFormat;
 import info.clearthought.layout.TableLayout;
 
 import javax.swing.*;
+import java.awt.*;
+import java.awt.datatransfer.StringSelection;
 import java.awt.event.ActionEvent;
 import java.awt.event.ActionListener;
 import java.util.Properties;
@@ -44,6 +46,7 @@ public class DETablePopupMenu extends JPopupMenu implements ActionListener {
     private static final String SET_COLUMN_ALIAS = "Set Column Alias...";
     private static final String SET_COLUMN_DESCRIPTION = "Set Column Description...";
 	private static final String SET_COLUMN_REFERENCE = "Set Column Reference...";
+	private static final String SHOW_AS_LINK = "Show As Clickable Link";
 	private static final String SET_COLUMN_DATA_TYPE = "Set Column Data Type To";
     private static final String SET_CATEGORY_CUSTOM_ORDER = "Set Category Custom Order...";
 	private static final String UPDATE_FORMULA = "Update Formula And Re-Calculate...";
@@ -76,10 +79,14 @@ public class DETablePopupMenu extends JPopupMenu implements ActionListener {
 	private static final String DELETE_SELECTED = "Delete Selected Columns";
 	private static final String DELETE_HIDDEN = "Delete Hidden Columns";
 	private static final String DUPLICATE = "Duplicate '";
+	private static final String COPY_TITLE = "Copy Title '";
+	private static final String COPY_SELECTED_TITLES = "Copy Selected Titles";
 	private static final String TYPE = "type:";
 	private static final String SUMMARY = "summary:";
 	private static final String HILITE_STRUCTURE = "hiliteS:";
 	private static final String HILITE_REACTION = "hiliteR:";
+
+	private static final int MAX_ROWS_FOR_LINK_CHECK = 100;
 
     private CompoundTableModel	mTableModel;
 	private int					mColumn;
@@ -216,6 +223,8 @@ public class DETablePopupMenu extends JPopupMenu implements ActionListener {
 		if (mTableModel.getColumnSpecialType(column) == null) {
             addSeparator();
             addCheckBoxMenuItem(WRAP_TEXT, mTableView.getTextWrapping(column));
+			if (qualifiesAsLinkColumn(column))
+				addCheckBoxMenuItem(SHOW_AS_LINK, isLinkColumn(column));
 		    }
 
 		addSeparator();
@@ -258,6 +267,11 @@ public class DETablePopupMenu extends JPopupMenu implements ActionListener {
 		for (int i=0; i<table.getColumnCount(); i++)
 			if (table.isColumnSelected(i))
 				selectionCount++;
+
+		addSeparator();
+		if (selectionCount > 1)
+			addItem(COPY_SELECTED_TITLES);
+		addItem(COPY_TITLE+mTableModel.getColumnTitle(column)+"'");
 
 		addSeparator();
 		if (selectionCount > 1)
@@ -484,6 +498,18 @@ public class DETablePopupMenu extends JPopupMenu implements ActionListener {
         else if (e.getActionCommand().equals(EXCLUDE_MODIFIER_VALUES)) {
 			new DETaskSetNumericalColumnDisplayMode(mParentFrame, mTableModel, mColumn, -1, -1, -1, -1, -1, mTableModel.getColumnModifierExclusion(mColumn) ? 0 : 1).defineAndRun();
             }
+		else if (e.getActionCommand().equals(SHOW_AS_LINK)) {
+			// same lookup properties as a new 'Weblink' column gets; null values remove them
+			boolean isLink = isLinkColumn(mColumn);
+			java.util.HashMap<String,String> properties = new java.util.HashMap<>();
+			properties.put(CompoundTableModel.cColumnPropertyLookupCount, isLink ? null : "1");
+			properties.put(CompoundTableModel.cColumnPropertyLookupIsUserSet, isLink ? null : "true");
+			properties.put(CompoundTableModel.cColumnPropertyLookupName+"0", isLink ? null : mTableModel.getColumnTitleNoAlias(mColumn));
+			properties.put(CompoundTableModel.cColumnPropertyLookupURL+"0", isLink ? null : "%s");
+			properties.put(CompoundTableModel.cColumnPropertyLookupEncode+"0", isLink ? null : "false");
+			new DETaskSetColumnProperties(mParentFrame, mColumn, properties, false).defineAndRun();
+			mTableView.getTable().repaint();
+			}
         else if (e.getActionCommand().equals(SET_TEXT_COLOR)
        		  || e.getActionCommand().equals(SET_STRUCTURE_COLOR)
 			  || e.getActionCommand().equals(SET_REACTION_COLOR)) {
@@ -514,6 +540,12 @@ public class DETablePopupMenu extends JPopupMenu implements ActionListener {
             }
 		else if (e.getActionCommand().startsWith(DUPLICATE)) {
 			new DETaskDuplicateColumn(mParentFrame, mTableModel, mColumn).defineAndRun();
+			}
+		else if (e.getActionCommand().startsWith(COPY_TITLE)) {
+			copyColumnTitles(convertToList(mColumn));
+			}
+		else if (e.getActionCommand().equals(COPY_SELECTED_TITLES)) {
+			copyColumnTitles(mTableView.getSelectedColumns());
 			}
 		else if (e.getActionCommand().startsWith(DELETE)) {
 	        int doDelete = JOptionPane.showConfirmDialog(mParentFrame,
@@ -547,10 +579,59 @@ public class DETablePopupMenu extends JPopupMenu implements ActionListener {
 			}
 		}
 
+	/**
+	 * Copies the titles of the given columns, as shown in the table header, tab-separated
+	 * to the clipboard, such that they can be pasted as one header row into a spreadsheet.
+	 * @param column total column indexes in table order
+	 */
+	private void copyColumnTitles(int[] column) {
+		if (column != null) {
+			StringBuilder sb = new StringBuilder();
+			for (int i=0; i<column.length; i++) {
+				if (i != 0)
+					sb.append('\t');
+				sb.append(mTableModel.getColumnTitle(column[i]));
+				}
+			Toolkit.getDefaultToolkit().getSystemClipboard().setContents(new StringSelection(sb.toString()), null);
+			}
+		}
+
 	private int[] convertToList(int column) {
     	int[] columnList = new int[1];
     	columnList[0] = column;
 		return columnList;
+		}
+
+	private boolean qualifiesAsLinkColumn(int column) {
+		if (mTableModel.getColumnProperty(column, CompoundTableModel.cColumnPropertyLookupCount) != null
+		 && !"true".equals(mTableModel.getColumnProperty(column, CompoundTableModel.cColumnPropertyLookupIsUserSet)))
+			return false;
+
+		int rows = Math.min(mTableModel.getTotalRowCount(), MAX_ROWS_FOR_LINK_CHECK);
+		int foundCount = 0;
+		int entryCount = 0;
+		for (int row=0; row<rows; row++) {
+			String[] entries = mTableModel.separateEntries(mTableModel.getTotalValueAt(row, column));
+			for (String entry : entries) {
+				entry = entry.trim();
+				if (!entry.isEmpty()) {
+					entryCount++;
+					if (DELinkOpener.qualifiesAsLink(entry, false))
+						foundCount++;
+				}
+			}
+		}
+
+		// if at least 10% of all entries looks like file or web links
+		return foundCount != 0 && entryCount / foundCount < 10;
+	}
+
+	/**
+	 * @param column
+	 * @return whether the column is shown as clickable link to the cell content itself
+	 */
+	private boolean isLinkColumn(int column) {
+		return "true".equals(mTableModel.getColumnProperty(column, CompoundTableModel.cColumnPropertyLookupIsUserSet));
 		}
 
 	/**

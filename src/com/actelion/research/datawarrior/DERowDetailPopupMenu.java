@@ -28,6 +28,7 @@ import com.actelion.research.datawarrior.fx.JFXConformerExplorer;
 import com.actelion.research.datawarrior.task.chem.DETaskSortReactionsBySimilarity;
 import com.actelion.research.datawarrior.task.chem.DETaskSortStructuresBySimilarity;
 import com.actelion.research.datawarrior.task.table.DETaskCopyTableCells;
+import com.actelion.research.datawarrior.task.table.DETaskFillTableCells;
 import com.actelion.research.datawarrior.task.table.DETaskPasteIntoTable;
 import com.actelion.research.datawarrior.task.view.DETaskSetCrossHairs;
 import com.actelion.research.datawarrior.task.view.cards.*;
@@ -108,6 +109,7 @@ public class DERowDetailPopupMenu extends JPopupMenu implements ActionListener {
 	private static final String PASTE_SMILES = "psmiles" + DELIMITER;
 	private static final String PASTE_MOLFILE = "pmolfile" + DELIMITER;
 	private static final String PASTE_INTO = "pasteInto" + DELIMITER;
+	private static final String FILL_CELLS = "fillCells" + DELIMITER;
 	protected static final String EDIT_VALUE = "edit" + DELIMITER;
 	private static final String SORT = "sort" + DELIMITER;
 	private static final String FREEZE_CROSSHAIR = "freeze";
@@ -268,6 +270,8 @@ public class DERowDetailPopupMenu extends JPopupMenu implements ActionListener {
 
 					if (source instanceof DETableView) {
 						addMenuItem("Paste Into Table", PASTE_INTO + mTableModel.getColumnTitle(selectedColumn));
+						addSeparator();
+						addMenuItem("Fill Selected Cells...", FILL_CELLS + mTableModel.getColumnTitle(selectedColumn));
 						}
 					}
 				}
@@ -1114,6 +1118,8 @@ public class DERowDetailPopupMenu extends JPopupMenu implements ActionListener {
 			new DETaskCopyTableCells(getParentFrame(), mTableModel, mMainPane.getTable(), true).defineAndRun();
 		} else if (actionCommand.startsWith(COPY_WITHOUT_HEADER)) {
 			new DETaskCopyTableCells(getParentFrame(), mTableModel, mMainPane.getTable(), false).defineAndRun();
+		} else if (actionCommand.startsWith(FILL_CELLS)) {
+			new DETaskFillTableCells(getParentFrame(), mTableModel, mMainPane.getTable()).defineAndRun();
 		} else if (actionCommand.startsWith(PASTE_INTO)) {
 			int column = mTableModel.findColumn(getCommandColumn(actionCommand));
 			for (int row = 0; row < mTableModel.getRowCount(); row++) {
@@ -1246,7 +1252,7 @@ public class DERowDetailPopupMenu extends JPopupMenu implements ActionListener {
 					prefs.put(DataWarrior.PREFERENCES_KEY_SPAYA_SERVER, server);
 				}
 		} else if (actionCommand.startsWith(LOOKUP)) {
-			BrowserControl.displayURL(getCommandColumn(actionCommand));
+			DELinkOpener.open(getParentFrame(), getCommandColumn(actionCommand));
 		} else if (actionCommand.startsWith(LAUNCH)) {
 			try {
 				Platform.execute(getCommandColumn(actionCommand).split("\\t"));

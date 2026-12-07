@@ -331,6 +331,10 @@ if (selectionModel.getMinSelectionIndex() != selectionModel.getMaxSelectionIndex
 		return mStatusPanel.getMacroProgressPanel();
 		}
 
+	public DEStatusPanel getStatusPanel() {
+		return mStatusPanel;
+		}
+
 	private void updateStatusPanel() {
 		mStatusPanel.setNoOfRecords(mTableModel.getTotalRowCount());
 		mStatusPanel.setNoOfVisible(mTableModel.getRowCount());

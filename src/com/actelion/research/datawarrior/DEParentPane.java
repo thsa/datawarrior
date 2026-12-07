@@ -2,11 +2,11 @@
  * Copyright 2017 Idorsia Pharmaceuticals Ltd., Hegenheimermattweg 91, CH-4123 Allschwil, Switzerland
  *
  * This file is part of DataWarrior.
- * 
+ *
  * DataWarrior is free software: you can redistribute it and/or modify it under the terms of the
  * GNU General Public License as published by the Free Software Foundation, either version 3 of
  * the License, or (at your option) any later version.
- * 
+ *
  * DataWarrior is distributed in the hope that it will be useful, but WITHOUT ANY WARRANTY;
  * without even the implied warranty of MERCHANTABILITY or FITNESS FOR A PARTICULAR PURPOSE.
  * See the GNU General Public License for more details.
@@ -41,15 +41,15 @@ import java.util.ArrayList;
 public class DEParentPane extends JComponent implements DetailPopupProvider  {
     private static final long serialVersionUID = 0x20060904;
 
-    private DEFrame mParentFrame;
-    private DatabaseActions mDatabaseActions;
-	private DECompoundTableModel mTableModel;
-	private JSplitPane mMainSplitPane;
-	private DEMainPane mTabbedMainViews;
-	private JSplitPane mRightSplitPane;
-	private DEPruningPanel mPruningPanel;
-	private DEDetailPane mTabbedDetailViews;
-	private ArrayList<RuntimePropertyListener> mRPListener;
+    private final DEFrame mParentFrame;
+    private final DatabaseActions mDatabaseActions;
+	private final DECompoundTableModel mTableModel;
+	private final JSplitPane mMainSplitPane;
+	private final DEMainPane mTabbedMainViews;
+	private final JSplitPane mRightSplitPane;
+	private final DEPruningPanel mPruningPanel;
+	private final DEDetailPane mTabbedDetailViews;
+	private final ArrayList<RuntimePropertyListener> mRPListener;
 
 	public DEParentPane(DEFrame parent, DECompoundTableModel tableModel, DEDetailPane detailPane, DatabaseActions databaseActions) {
 	    mParentFrame = parent;
@@ -58,7 +58,7 @@ public class DEParentPane extends JComponent implements DetailPopupProvider  {
 
 	    setLayout(new BorderLayout());
 
-	    DEStatusPanel statusPanel = new DEStatusPanel(mTableModel);
+	    DEStatusPanel statusPanel = new DEStatusPanel(mParentFrame, mTableModel);
 		add(statusPanel, BorderLayout.SOUTH);
 
 		mTabbedDetailViews = detailPane;

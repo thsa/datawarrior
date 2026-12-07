@@ -142,7 +142,8 @@ public class DEMenuBar extends JMenuBar implements ActionListener,
 					jMenuEditSelectAll,jMenuEditSelectRowsRandomly,jMenuEditExtendSelection,jMenuEditInvertSelection,jMenuEditSearchAndReplace,jMenuEditDisableFilters,
 					jMenuEditEnableFilters,jMenuEditResetFilters,jMenuEditRemoveFilters,
 					jMenuEditNewFilter,jMenuDataRemoveColumns,jMenuDataRemoveSelected,jMenuDataRemoveInvisible,
-					jMenuDataRemoveDuplicate,jMenuDataRemoveUnique,jMenuDataMergeColumns,jMenuDataMergeDuplicate,jMenuDataSplitRows,
+					jMenuDataRemoveDuplicate,jMenuDataRemoveUnique,jMenuDataMergeColumns,jMenuDataMergeDuplicate, jMenuDataSplitMultipleValueRows,
+			jMenuDataPruneMultipleValueCells,
 					jMenuDataAddEmptyColumns,jMenuDataAddEmptyRows,jMenuDataAddRowNumbers,jMenuDataAddCalculatedValues,
 					jMenuDataAddBinnedColumn,jMenuDataAddFuzzyScore,jMenuDataAddPrincipalComponents,jMenuDataCreateTSNE,jMenuDataCreateUMAP,
 					jMenuDataSOMCreate,jMenuDataSOMApply,jMenuDataSOMAnalyse, jMenuChemPredictMissingValues, jMenuChemAssessPredictionQuality,
@@ -774,7 +775,8 @@ public class DEMenuBar extends JMenuBar implements ActionListener,
 		jMenuDataRemoveUnique = new JMenuItem();
 		jMenuDataMergeColumns = new JMenuItem();
 		jMenuDataMergeDuplicate = new JMenuItem();
-		jMenuDataSplitRows = new JMenuItem();
+		jMenuDataSplitMultipleValueRows = new JMenuItem();
+		jMenuDataPruneMultipleValueCells = new JMenuItem();
 		jMenuDataAddEmptyColumns = new JMenuItem();
 		jMenuDataAddEmptyRows = new JMenuItem();
 		jMenuDataAddRowNumbers = new JMenuItem();
@@ -809,8 +811,10 @@ public class DEMenuBar extends JMenuBar implements ActionListener,
 		jMenuDataMergeColumns.addActionListener(this);
 		jMenuDataMergeDuplicate.setText("Merge Equivalent Rows...");
 		jMenuDataMergeDuplicate.addActionListener(this);
-		jMenuDataSplitRows.setText("Split Multiple Value Rows...");
-		jMenuDataSplitRows.addActionListener(this);
+		jMenuDataSplitMultipleValueRows.setText("Split Multiple Value Rows...");
+		jMenuDataSplitMultipleValueRows.addActionListener(this);
+		jMenuDataPruneMultipleValueCells.setText("Prune Multiple Value Cells...");
+		jMenuDataPruneMultipleValueCells.addActionListener(this);
 		jMenuDataAddEmptyColumns.setText("Add Empty Columns...");
 		jMenuDataAddEmptyColumns.addActionListener(this);
 		jMenuDataAddEmptyRows.setText("Add Empty Rows...");
@@ -858,7 +862,8 @@ public class DEMenuBar extends JMenuBar implements ActionListener,
  		jMenuData.add(jMenuDataMergeColumns);
 		jMenuData.add(jMenuDataMergeDuplicate);
 		jMenuData.addSeparator();
-		jMenuData.add(jMenuDataSplitRows);
+		jMenuData.add(jMenuDataSplitMultipleValueRows);
+		jMenuData.add(jMenuDataPruneMultipleValueCells);
 		jMenuData.addSeparator();
 		jMenuData.add(jMenuDataAddEmptyColumns);
 		jMenuData.add(jMenuDataAddEmptyRows);
@@ -1821,8 +1826,10 @@ public class DEMenuBar extends JMenuBar implements ActionListener,
 				new DETaskMergeColumns(mParentFrame).defineAndRun();
 			else if (source == jMenuDataMergeDuplicate)
 				new DETaskDeleteDuplicateRows(mParentFrame, DETaskDeleteDuplicateRows.MODE_MERGE_EQUIVALENT).defineAndRun();
-			else if (source == jMenuDataSplitRows)
+			else if (source == jMenuDataSplitMultipleValueRows)
 				new DETaskSplitRows(mParentFrame, mTableModel).defineAndRun();
+			else if (source == jMenuDataPruneMultipleValueCells)
+				new DETaskPruneMultipleValueCells(mParentFrame, mTableModel).defineAndRun();
 			else if (source == jMenuDataAddRowNumbers)
 				new DETaskAddRowNumbers(mParentFrame).defineAndRun();
 			else if (source == jMenuDataAddEmptyColumns)

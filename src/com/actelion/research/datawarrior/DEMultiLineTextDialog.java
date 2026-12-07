@@ -23,8 +23,11 @@ public class DEMultiLineTextDialog extends JDialog implements ActionListener {
 		// Change font to allow displaying rare Unicode characters
 		mTextArea.setFont(new Font(Font.SANS_SERIF, Font.PLAIN, mTextArea.getFont().getSize()));
 		mTextArea.transferFocus();
+		mTextArea.setLineWrap(true);
+		float xFactor = Math.min(2f, Math.max(1f, 0.1f * (float)Math.sqrt(oldValue.length())));
+		float yFactor = Math.min(8f, Math.max(1f, 0.1f * (float)Math.sqrt(oldValue.length())));
 		JScrollPane scrollPane = new JScrollPane(mTextArea, JScrollPane.VERTICAL_SCROLLBAR_AS_NEEDED, JScrollPane.HORIZONTAL_SCROLLBAR_AS_NEEDED);
-		scrollPane.setPreferredSize(new Dimension(HiDPIHelper.scale(320), HiDPIHelper.scale(100)));
+		scrollPane.setPreferredSize(new Dimension(HiDPIHelper.scale(xFactor * 320), HiDPIHelper.scale(yFactor * 100)));
 
 //		mTextArea.getInputMap(JTextArea.WHEN_FOCUSED).put(KeyStroke.getKeyStroke(KeyEvent.VK_ENTER,0),"dialogOK");
 //		mTextArea.getActionMap().put("dialogOK", new AbstractAction() {

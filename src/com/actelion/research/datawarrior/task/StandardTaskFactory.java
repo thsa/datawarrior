@@ -190,6 +190,7 @@ public class StandardTaskFactory {
 			 : codeMatches(taskCode, DETaskExtractProducts.TASK_NAME) ? new DETaskExtractProducts(frame)
 			 : codeMatches(taskCode, DETaskExtractReactants.TASK_NAME) ? new DETaskExtractReactants(frame)
 			 : codeMatches(taskCode, DETaskExtractTransformation.TASK_NAME) ? new DETaskExtractTransformation(frame)
+			 : codeMatches(taskCode, DETaskFillTableCells.TASK_NAME) ? new DETaskFillTableCells(frame, mainPane.getTableModel(), mainPane.getTable())
 			 : codeMatches(taskCode, DETaskFindAndReplace.TASK_NAME) ? new DETaskFindAndReplace(frame)
 			 : codeMatches(taskCode, DETaskFindSimilarCompoundsInFile.TASK_NAME) ? new DETaskFindSimilarCompoundsInFile(frame)
 			 : codeMatches(taskCode, DETaskGotoLabel.TASK_NAME) ? new DETaskGotoLabel(frame)
@@ -230,6 +231,7 @@ public class StandardTaskFactory {
 			 : codeMatches(taskCode, DETaskPasteIntoTable.TASK_NAME) ? new DETaskPasteIntoTable(frame)
 			 : codeMatches(taskCode, DETaskPerformReaction.TASK_NAME) ? new DETaskPerformReaction(frame)
 			 : codeMatches(taskCode, DETaskPredictMissingValues.TASK_NAME) ? new DETaskPredictMissingValues(frame)
+			 : codeMatches(taskCode, DETaskPruneMultipleValueCells.TASK_NAME) ? new DETaskPruneMultipleValueCells(frame, mainPane.getTableModel())
 			 : codeMatches(taskCode, DETaskRelocateView.TASK_NAME) ? new DETaskRelocateView(frame, mainPane, null, null, -1)
 			 : codeMatches(taskCode, DETaskRemoveAllFilters.TASK_NAME) ? new DETaskRemoveAllFilters(frame)
 			 : codeMatches(taskCode, DETaskRemoveSelectionFromList.TASK_NAME) ? new DETaskRemoveSelectionFromList(frame, -1)
@@ -446,6 +448,7 @@ public class StandardTaskFactory {
 			mTaskDictionary.add(new TaskSpecification(TaskSpecification.CATEGORY_CHEMISTRY, DETaskExtractProducts.TASK_NAME));
 			mTaskDictionary.add(new TaskSpecification(TaskSpecification.CATEGORY_CHEMISTRY, DETaskExtractReactants.TASK_NAME));
 			mTaskDictionary.add(new TaskSpecification(TaskSpecification.CATEGORY_CHEMISTRY, DETaskExtractTransformation.TASK_NAME));
+			mTaskDictionary.add(new TaskSpecification(TaskSpecification.CATEGORY_TABLE, DETaskFillTableCells.TASK_NAME));
 			mTaskDictionary.add(new TaskSpecification(TaskSpecification.CATEGORY_EDIT, DETaskFindAndReplace.TASK_NAME));
 			mTaskDictionary.add(new TaskSpecification(TaskSpecification.CATEGORY_CHEMISTRY, DETaskFindSimilarCompoundsInFile.TASK_NAME));
 			mTaskDictionary.add(new TaskSpecification(TaskSpecification.CATEGORY_MACRO, DETaskGotoLabel.TASK_NAME));
@@ -486,6 +489,7 @@ public class StandardTaskFactory {
 			mTaskDictionary.add(new TaskSpecification(TaskSpecification.CATEGORY_MACRO, DETaskPasteMacro.TASK_NAME));
 			mTaskDictionary.add(new TaskSpecification(TaskSpecification.CATEGORY_CHEMISTRY, DETaskPerformReaction.TASK_NAME));
 			mTaskDictionary.add(new TaskSpecification(TaskSpecification.CATEGORY_CHEMISTRY, DETaskPredictMissingValues.TASK_NAME));
+			mTaskDictionary.add(new TaskSpecification(TaskSpecification.CATEGORY_DATA, DETaskPruneMultipleValueCells.TASK_NAME));
 			mTaskDictionary.add(new TaskSpecification(TaskSpecification.CATEGORY_VIEW, DETaskRelocateView.TASK_NAME));
 			mTaskDictionary.add(new TaskSpecification(TaskSpecification.CATEGORY_FILTER, DETaskRemoveAllFilters.TASK_NAME));
 			mTaskDictionary.add(new TaskSpecification(TaskSpecification.CATEGORY_LIST, DETaskRemoveSelectionFromList.TASK_NAME));

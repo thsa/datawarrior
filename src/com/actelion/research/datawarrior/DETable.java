@@ -120,7 +120,10 @@ public class DETable extends JTableWithRowNumbers implements ActionListener,Comp
 		// Ctrl + mouse wheel zooms the table, the mouse wheel alone scrolls as before
 		addMouseWheelListener(e -> {
 			if (e.isControlDown()) {
-				zoom(e.getWheelRotation() < 0 ? ZOOM_STEP : 1.0 / ZOOM_STEP);
+				if (e.getWheelRotation() < 0)
+					zoom(ZOOM_STEP);
+				else if (e.getWheelRotation() > 0)
+					zoom(1.0 / ZOOM_STEP);
 				e.consume();
 				}
 			else {

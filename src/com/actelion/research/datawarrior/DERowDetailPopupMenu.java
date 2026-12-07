@@ -338,6 +338,41 @@ public class DERowDetailPopupMenu extends JPopupMenu implements ActionListener {
 				add(sortMenu);
 				}
 
+			if (selectedColumn != -1 && source instanceof DETableView) {
+				DETable table = ((DETableView)source).getTable();
+				int viewColumn = table.convertTotalColumnIndexToView(selectedColumn);
+				int viewRow = -1;
+				for (int row=0; row<mTableModel.getRowCount(); row++)
+					if (mTableModel.getRecord(row) == record)
+						viewRow = row;
+				if (viewColumn != -1 && viewRow != -1) {
+					final int row = viewRow;
+					JMenu selectMenu = new JMenu("Go To / Select");
+					JMenuItem item = new JMenuItem("Go To Last Filled Cell In This Column");
+					item.addActionListener(e -> table.goToFilledCell(viewColumn, true));
+					selectMenu.add(item);
+					item = new JMenuItem("Go To First Filled Cell In This Column");
+					item.addActionListener(e -> table.goToFilledCell(viewColumn, false));
+					selectMenu.add(item);
+					selectMenu.addSeparator();
+					item = new JMenuItem("Select Filled Cells Of This Column");
+					item.addActionListener(e -> table.selectFilledCellsOfColumn(viewColumn));
+					selectMenu.add(item);
+					item = new JMenuItem("Select Filled Cells Of This Row");
+					item.addActionListener(e -> table.selectFilledCellsOfRow(row));
+					selectMenu.add(item);
+					selectMenu.addSeparator();
+					item = new JMenuItem("Select All Cells Of Selected Rows");
+					item.addActionListener(e -> table.selectAllCellsOfSelectedRows());
+					selectMenu.add(item);
+					item = new JMenuItem("Select All Cells Of Selected Columns");
+					item.addActionListener(e -> table.selectAllCellsOfSelectedColumns());
+					selectMenu.add(item);
+					addSeparator();
+					add(selectMenu);
+					}
+				}
+
 			ArrayList<DETableRowTaskDef> rowTasks = mainPane.getRowTaskList();
 			if (!rowTasks.isEmpty()) {
 				addSeparator();

@@ -299,6 +299,20 @@ public class DETablePopupMenu extends JPopupMenu implements ActionListener {
 					addItem(showMenu, mTableModel.getColumnTitle(hd), SHOW+mTableModel.getColumnTitle(hd)+"'");
 				}
 			}
+
+		addSeparator();
+		DETable zoomTable = mTableView.getTable();
+		JMenu zoomMenu = new JMenu("Zoom Table ("+Math.round(100*zoomTable.getZoom())+"%)");
+		JMenuItem zoomIn = new JMenuItem("Zoom In (Ctrl + Mouse Wheel)");
+		zoomIn.addActionListener(e -> zoomTable.zoom(DETable.ZOOM_STEP));
+		zoomMenu.add(zoomIn);
+		JMenuItem zoomOut = new JMenuItem("Zoom Out");
+		zoomOut.addActionListener(e -> zoomTable.zoom(1.0 / DETable.ZOOM_STEP));
+		zoomMenu.add(zoomOut);
+		JMenuItem zoomReset = new JMenuItem("Back To 100%");
+		zoomReset.addActionListener(e -> zoomTable.zoom(1.0 / zoomTable.getZoom()));
+		zoomMenu.add(zoomReset);
+		add(zoomMenu);
 		}
 
 	private void addItem(String text) {

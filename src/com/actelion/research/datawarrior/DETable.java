@@ -60,6 +60,9 @@ public class DETable extends JTableWithRowNumbers implements ActionListener,Comp
 	private static final Color LOOKUP_COLOR = new Color(99, 99, 156);
 	private static final Color EMBEDDED_DETAIL_COLOR = new Color(108, 156, 99);
 	private static final Color REFERENCED_DETAIL_COLOR = new Color(156, 99, 99);
+	public static final double ZOOM_STEP = 1.15;
+	private static final double MIN_ZOOM = 0.1;
+	private static final double MAX_ZOOM = 5.0;
 
 	private final Frame mParentFrame;
 	private final DEMainPane mMainPane;
@@ -75,6 +78,7 @@ public class DETable extends JTableWithRowNumbers implements ActionListener,Comp
 	private Point mSearchPopupLocation;
 	private final DEColumnOrder mIntendedColumnOrder;
 	private int mPreviousClickableCellColumn, mPreviousClickableCellVisRow;
+	private double mZoom = 1.0;
 
 	public DETable(Frame parentFrame, DEMainPane mainPane, ListSelectionModel sm) {
 		super(mainPane.getTableModel(), null, sm);
@@ -112,6 +116,19 @@ public class DETable extends JTableWithRowNumbers implements ActionListener,Comp
 				}
 			}
 		});
+
+		// Ctrl + mouse wheel zooms the table, the mouse wheel alone scrolls as before
+		addMouseWheelListener(e -> {
+			if (e.isControlDown()) {
+				zoom(e.getWheelRotation() < 0 ? ZOOM_STEP : 1.0 / ZOOM_STEP);
+				e.consume();
+				}
+			else {
+				Container scrollPane = SwingUtilities.getAncestorOfClass(JScrollPane.class, DETable.this);
+				if (scrollPane != null)
+					scrollPane.dispatchEvent(SwingUtilities.convertMouseEvent(DETable.this, e, scrollPane));
+				}
+			});
 
 		mCurrentRecord = mainPane.getTableModel().getActiveRow();
 
@@ -352,6 +369,118 @@ public class DETable extends JTableWithRowNumbers implements ActionListener,Comp
 		return tableModel.getRecord(row).getData(column) != null && new LookupURLBuilder(tableModel).hasURL(row, column);
 		}
 
+	private boolean isFilledCell(int row, int column) {
+		CompoundTableModel tableModel = (CompoundTableModel)getModel();
+		String value = tableModel.encodeData(tableModel.getRecord(row), column);
+		return value != null && !value.trim().isEmpty();
+		}
+
+	/**
+	 * Selects the given visible rows and view columns and nothing else and scrolls the lead cell into view.
+	 */
+	private void selectCells(boolean[] isSelectedRow, int[] viewColumn, int leadRow, int leadViewColumn) {
+		ListSelectionModel rowSelectionModel = getSelectionModel();
+		rowSelectionModel.setValueIsAdjusting(true);
+		rowSelectionModel.clearSelection();
+		for (int row=0; row<isSelectedRow.length; row++) {
+			if (isSelectedRow[row]) {
+				int lastRow = row;
+				while (lastRow+1 < isSelectedRow.length && isSelectedRow[lastRow+1])
+					lastRow++;
+				rowSelectionModel.addSelectionInterval(row, lastRow);
+				row = lastRow;
+				}
+			}
+		rowSelectionModel.setValueIsAdjusting(false);
+
+		ListSelectionModel columnSelectionModel = getColumnModel().getSelectionModel();
+		columnSelectionModel.setValueIsAdjusting(true);
+		columnSelectionModel.clearSelection();
+		for (int column:viewColumn)
+			columnSelectionModel.addSelectionInterval(column, column);
+		columnSelectionModel.setValueIsAdjusting(false);
+
+		if (leadRow != -1 && leadViewColumn != -1)
+			scrollRectToVisible(getCellRect(leadRow, leadViewColumn, true));
+		repaint();
+		}
+
+	/**
+	 * Selects and shows the last (or first) non-empty cell of a column.
+	 * @param viewColumn
+	 * @param last
+	 * @return row of the cell or -1, if the column has no non-empty cell
+	 */
+	public int goToFilledCell(int viewColumn, boolean last) {
+		int column = convertTotalColumnIndexFromView(viewColumn);
+		int rowCount = getRowCount();
+		for (int i=0; i<rowCount; i++) {
+			int row = last ? rowCount-1-i : i;
+			if (isFilledCell(row, column)) {
+				boolean[] isSelectedRow = new boolean[rowCount];
+				isSelectedRow[row] = true;
+				selectCells(isSelectedRow, new int[] { viewColumn }, row, viewColumn);
+				return row;
+				}
+			}
+		return -1;
+		}
+
+	/**
+	 * Selects all non-empty cells of a column.
+	 * @return number of selected cells
+	 */
+	public int selectFilledCellsOfColumn(int viewColumn) {
+		int column = convertTotalColumnIndexFromView(viewColumn);
+		boolean[] isSelectedRow = new boolean[getRowCount()];
+		int count = 0;
+		int firstRow = -1;
+		for (int row=0; row<isSelectedRow.length; row++) {
+			if (isFilledCell(row, column)) {
+				isSelectedRow[row] = true;
+				if (firstRow == -1)
+					firstRow = row;
+				count++;
+				}
+			}
+		selectCells(isSelectedRow, count == 0 ? new int[0] : new int[] { viewColumn }, firstRow, viewColumn);
+		return count;
+		}
+
+	/**
+	 * Selects all non-empty cells of a row.
+	 * @return number of selected cells
+	 */
+	public int selectFilledCellsOfRow(int row) {
+		ArrayList<Integer> columnList = new ArrayList<>();
+		for (int viewColumn=0; viewColumn<getColumnCount(); viewColumn++)
+			if (isFilledCell(row, convertTotalColumnIndexFromView(viewColumn)))
+				columnList.add(viewColumn);
+		int[] viewColumn = new int[columnList.size()];
+		for (int i=0; i<viewColumn.length; i++)
+			viewColumn[i] = columnList.get(i);
+		boolean[] isSelectedRow = new boolean[getRowCount()];
+		isSelectedRow[row] = (viewColumn.length != 0);
+		selectCells(isSelectedRow, viewColumn, row, viewColumn.length == 0 ? -1 : viewColumn[0]);
+		return viewColumn.length;
+		}
+
+	/**
+	 * Extends the cell selection to all columns of the selected rows.
+	 */
+	public void selectAllCellsOfSelectedRows() {
+		if (getSelectedRowCount() != 0 && getColumnCount() != 0)
+			setColumnSelectionInterval(0, getColumnCount()-1);
+		}
+
+	/**
+	 * Extends the cell selection to all visible rows of the selected columns.
+	 */
+	public void selectAllCellsOfSelectedColumns() {
+		if (getSelectedColumnCount() != 0 && getRowCount() != 0)
+			setRowSelectionInterval(0, getRowCount()-1);
+		}
+
 	private MultiLineCellRenderer.CellEntry getClickableCellEntry(Point p) {
 		int row = rowAtPoint(p);
 		int col = columnAtPoint(p);
@@ -399,6 +528,45 @@ public class DETable extends JTableWithRowNumbers implements ActionListener,Comp
 	@Override
 	public void setFontSize(int fontSize) {
 		super.setFontSize(HiDPIHelper.scale(fontSize));
+		}
+
+	/**
+	 * @return current zoom factor of row height and column widths relative to when the table was created
+	 */
+	public double getZoom() {
+		return mZoom;
+		}
+
+	/**
+	 * Scales row height and all column widths by the same factor, e.g. to see structures larger or more rows at once.
+	 * The resulting zoom is kept between 10% and 500%.
+	 * @param factor
+	 */
+	public void zoom(double factor) {
+		double zoom = Math.max(MIN_ZOOM, Math.min(MAX_ZOOM, mZoom * factor));
+		factor = zoom / mZoom;
+		if (Math.abs(factor - 1.0) < 0.000001)
+			return;
+
+		mZoom = zoom;
+		setRowHeight(Math.max(HiDPIHelper.scale(8), (int)Math.round(getRowHeight() * factor)));
+		for (int i=0; i<getColumnModel().getColumnCount(); i++) {
+			TableColumn column = getColumnModel().getColumn(i);
+			int width = Math.max(HiDPIHelper.scale(12), (int)Math.round(column.getWidth() * factor));
+			column.setPreferredWidth(width);
+			column.setWidth(width);
+			}
+		revalidate();
+		repaint();
+		if (getTableHeader() != null)
+			getTableHeader().resizeAndRepaint();
+
+		// the row numbers must follow the new row height
+		JScrollPane scrollPane = (JScrollPane)SwingUtilities.getAncestorOfClass(JScrollPane.class, this);
+		if (scrollPane != null && scrollPane.getRowHeader() != null && scrollPane.getRowHeader().getView() != null) {
+			scrollPane.getRowHeader().getView().revalidate();
+			scrollPane.getRowHeader().getView().repaint();
+			}
 		}
 
 	@Override

@@ -76,7 +76,7 @@ public class JFXMolViewerPanel extends JFXPanel {
 	private java.awt.Color mSceneBackground, mLookAndFeelSpotColor, mLookAndFeelContrastColor,
 			mMenuItemBackground,mMenuItemForeground,/*mMenuItemSelectionBackground,*/mMenuItemSelectionForeground;
 	private Vector<StructureChangeListener> mListeners;
-	private volatile boolean mSingleConformerShowTorsionStrain,mSingleConformerShowRFPotential;
+	private volatile boolean mSingleConformerShowTorsionStrain,mSingleConformerShowRFPotential,mIsShowProteinCollision;
 
 	public JFXMolViewerPanel(boolean withSidePanel) {
 		this(withSidePanel, 512, 384, V3DScene.CONFORMER_VIEW_MODE);
@@ -113,6 +113,8 @@ public class JFXMolViewerPanel extends JFXPanel {
 		mSingleConformerSurfaceColorMode = SurfaceMesh.SURFACE_COLOR_INHERIT;
 		mSingleConformerSurfaceColor = DEFAULT_SINGLE_CONF_COLOR;
 		mSingleConformerSurfaceTransparency = 0.1;
+
+		mIsShowProteinCollision = false;
 
 		mCavityConstructionMode = DEFAULT_CAVITY_CONSTRUCTION_MODE;
 		mCavityHydrogenMode = DEFAULT_CAVITY_HYDROGEN_MODE;
@@ -368,6 +370,10 @@ public class JFXMolViewerPanel extends JFXPanel {
 		return mSingleConformer != null ? mSingleConformer.getRFInteractionMesh() != null : mSingleConformerShowRFPotential;
 	}
 
+	public boolean isShowProteinCollision() {
+		return mSingleConformer != null ? mSingleConformer.getCollisionMesh() != null : mIsShowProteinCollision;
+	}
+
 	public String getSingleConformerColor() {
 		Color color = (mSingleConformer != null) ? mSingleConformer.getColor() : mSingleConformerColor;
 		return color == null ? "none" : toRGBString(color);
@@ -387,46 +393,58 @@ public class JFXMolViewerPanel extends JFXPanel {
 	}
 
 	public void setOverlayMolConstructionMode(int mode) {
-		mOverlayMolConstructionMode = mode;
-		if (mOverlayMol != null)
-			Platform.runLater(() -> mOverlayMol.setConstructionMode(mOverlayMolConstructionMode) );
+		Platform.runLater(() -> {
+			mOverlayMolConstructionMode = mode;
+			if (mOverlayMol != null)
+				mOverlayMol.setConstructionMode(mOverlayMolConstructionMode);
+		} );
 	}
 
 	public void setOverlayMolHydrogenMode(int mode) {
-		mOverlayMolHydrogenMode = mode;
-		if (mOverlayMol != null)
-			Platform.runLater(() -> mOverlayMol.setHydrogenMode(mOverlayMolHydrogenMode) );
+		Platform.runLater(() -> {
+			mOverlayMolHydrogenMode = mode;
+			if (mOverlayMol != null)
+				mOverlayMol.setHydrogenMode(mOverlayMolHydrogenMode);
+		} );
 	}
 
 	public void setOverlayMolColor(String color) {
-		mOverlayMolColor = color.equals("none") ? null : Color.valueOf(color);
-		if (mOverlayMol != null)
-			Platform.runLater(() -> mOverlayMol.setColor(mOverlayMolColor) );
+		Platform.runLater(() -> {
+			mOverlayMolColor = color.equals("none") ? null : Color.valueOf(color);
+			if (mOverlayMol != null)
+				mOverlayMol.setColor(mOverlayMolColor);
+		} );
 	}
 
 	public void setCavityMolColor(String color) {
-		mCavityMolColor = color.equals("none") ? null : Color.valueOf(color);
-		if (mCavityMol != null)
-			Platform.runLater(() -> mCavityMol.setColor(mCavityMolColor) );
+		Platform.runLater(() -> {
+			mCavityMolColor = color.equals("none") ? null : Color.valueOf(color);
+			if (mCavityMol != null)
+				mCavityMol.setColor(mCavityMolColor);
+		} );
 	}
 
 	public void setCavitySurfaceColor(String color) {
-		mCavitySurfaceColor = color.equals("none") ? null : Color.valueOf(color);
-		if (mCavityMol != null)
-			Platform.runLater(() -> mCavityMol.setSurfaceColor(MoleculeSurfaceAlgorithm.CONNOLLY, mCavitySurfaceColor) );
+		Platform.runLater(() -> {
+			mCavitySurfaceColor = color.equals("none") ? null : Color.valueOf(color);
+			if (mCavityMol != null && mCavityMol.getSurfaceMode(MoleculeSurfaceAlgorithm.CONNOLLY) != V3DMolecule.SURFACE_MODE_NONE)
+				mCavityMol.setSurfaceColor(MoleculeSurfaceAlgorithm.CONNOLLY, mCavitySurfaceColor);
+		} );
 	}
 
 	public void setCavityConstructionMode(int mode) {
-		if (mCavityMol != null) {
-			if (mCavityMol.getMolecule().getAllAtoms() > MAX_ATOMS_FOR_SURFACE)
-				mLargeCavityConstructionMode = mode;
-			else
+		Platform.runLater(() -> {
+			if (mCavityMol != null) {
+				if (mCavityMol.getMolecule().getAllAtoms() > MAX_ATOMS_FOR_SURFACE)
+					mLargeCavityConstructionMode = mode;
+				else
+					mCavityConstructionMode = mode;
+				mCavityMol.setConstructionMode(mode);
+			}
+			else {
 				mCavityConstructionMode = mode;
-			Platform.runLater(() -> mCavityMol.setConstructionMode(mode));
-		}
-		else {
-			mCavityConstructionMode = mode;
-		}
+			}
+		} );
 	}
 
 	public void setCavityHydrogenMode(int mode) {
@@ -436,160 +454,222 @@ public class JFXMolViewerPanel extends JFXPanel {
 	}
 
 	public void setCavityRibbonMode(int mode) {
-		if (mCavityMol != null) {
-			if (mCavityMol.getMolecule().getAllAtoms() > MAX_ATOMS_FOR_SURFACE)
-				mLargeCavityRibbonMode = mode;
-			else
+		Platform.runLater(() -> {
+			if (mCavityMol != null) {
+				if (mCavityMol.getMolecule().getAllAtoms() > MAX_ATOMS_FOR_SURFACE)
+					mLargeCavityRibbonMode = mode;
+				else
+					mCavityRibbonMode = mode;
+				mCavityMol.setRibbonMode(mode);
+			}
+			else {
 				mCavityRibbonMode = mode;
-			Platform.runLater(() -> mCavityMol.setRibbonMode(mode));
-		}
-		else {
-			mCavityRibbonMode = mode;
-		}
+			}
+		} );
 	}
 
 	public void setCavitySideChainMode(int mode) {
-		if (mCavityMol != null) {
-			if (mCavityMol.getMolecule().getAllAtoms() > MAX_ATOMS_FOR_SURFACE)
-				mLargeCavitySideChainMode = mode;
-			else
-				mCavitySideChainMode = mode;
-			Platform.runLater(() -> {
+		Platform.runLater(() -> {
+			if (mCavityMol != null) {
+				if (mCavityMol.getMolecule().getAllAtoms() > MAX_ATOMS_FOR_SURFACE)
+					mLargeCavitySideChainMode = mode;
+				else
+					mCavitySideChainMode = mode;
 				mScene.setSuspendInteractions(mode == V3DMolecule.SIDECHAIN_MODE_NONE);
 				mCavityMol.setSideChainMode(mode);
-			} );
-		}
-		else {
-			mCavitySideChainMode = mode;
-		}
+			}
+			else {
+				mCavitySideChainMode = mode;
+			}
+		} );
 	}
 
 	public void setCavitySurfaceMode(int mode) {
-		if (mCavityMol != null) {
-			if (mCavityMol.getMolecule().getAllAtoms() > MAX_ATOMS_FOR_SURFACE)
-				mLargeCavitySurfaceMode = mode;
-			else
+		Platform.runLater(() -> {
+			if (mCavityMol != null) {
+				if (mCavityMol.getMolecule().getAllAtoms() > MAX_ATOMS_FOR_SURFACE)
+					mLargeCavitySurfaceMode = mode;
+				else
+					mCavitySurfaceMode = mode;
+				mCavityMol.setSurface(MoleculeSurfaceAlgorithm.CONNOLLY, mode, mCavitySurfaceColorMode, mCavitySurfaceTransparency);
+				if (mode != V3DMolecule.SURFACE_MODE_NONE)
+					mCavityMol.setSurfaceColor(MoleculeSurfaceAlgorithm.CONNOLLY, mCavitySurfaceColor);
+			}
+			else {
 				mCavitySurfaceMode = mode;
-			Platform.runLater(() -> mCavityMol.setSurfaceMode(MoleculeSurfaceAlgorithm.CONNOLLY, mode) );
-		}
-		else {
-			mCavitySurfaceMode = mode;
-		}
+				mLargeCavitySurfaceMode = mode;
+			}
+		} );
 	}
 
 	public void setCavitySurfaceColorMode(int mode) {
-		mCavitySurfaceColorMode = mode;
-		if (mCavityMol != null)
-			Platform.runLater(() -> mCavityMol.setSurfaceColorMode(MoleculeSurfaceAlgorithm.CONNOLLY, mCavitySurfaceColorMode) );
+		Platform.runLater(() -> {
+			mCavitySurfaceColorMode = mode;
+			if (mCavityMol != null && mCavityMol.getSurfaceMode(MoleculeSurfaceAlgorithm.CONNOLLY) != V3DMolecule.SURFACE_MODE_NONE)
+				mCavityMol.setSurfaceColorMode(MoleculeSurfaceAlgorithm.CONNOLLY, mCavitySurfaceColorMode);
+		} );
 	}
 
 	public void setCavitySurfaceTransparency(double transparency) {
-		mCavitySurfaceTransparency = transparency;
-		if (mCavityMol != null)
-			Platform.runLater(() -> mCavityMol.setSurfaceTransparency(MoleculeSurfaceAlgorithm.CONNOLLY, mCavitySurfaceTransparency) );
+		Platform.runLater(() -> {
+			mCavitySurfaceTransparency = transparency;
+			if (mCavityMol != null && mCavityMol.getSurfaceMode(MoleculeSurfaceAlgorithm.CONNOLLY) != V3DMolecule.SURFACE_MODE_NONE)
+				mCavityMol.setSurfaceTransparency(MoleculeSurfaceAlgorithm.CONNOLLY, mCavitySurfaceTransparency);
+		} );
+	}
+
+	public void setShowProteinCollision(boolean b) {
+		Platform.runLater(() -> {
+			mIsShowProteinCollision = b;
+			if (b) {
+				if (mSingleConformer != null && mCavityMol != null)
+					mSingleConformer.addCollisionMesh(mCavityMol);
+			}
+			else {
+				if (mSingleConformer != null)
+					mSingleConformer.removeCollisionMesh();
+			}
+		} );
 	}
 
 	public void setWaterMolColor(String color) {
-		mWaterMolColor = color.equals("none") ? null : Color.valueOf(color);
-		if (mWaterMol != null)
-			Platform.runLater(() -> mWaterMol.setColor(mWaterMolColor) );
+		Platform.runLater(() -> {
+			mWaterMolColor = color.equals("none") ? null : Color.valueOf(color);
+			if (mWaterMol != null)
+				mWaterMol.setColor(mWaterMolColor);
+		} );
 	}
 
 	public void setWaterConstructionMode(int mode) {
-		mWaterConstructionMode = mode;
-		if (mWaterMol != null) {
-			Platform.runLater(() -> mWaterMol.setConstructionMode(mode));
-		}
+		Platform.runLater(() -> {
+			mWaterConstructionMode = mode;
+			if (mWaterMol != null) {
+				mWaterMol.setConstructionMode(mode);
+			}
+		} );
 	}
 
 	public void setWaterHydrogenMode(int mode) {
-		mWaterHydrogenMode = mode;
-		if (mWaterMol != null)
-			Platform.runLater(() -> mWaterMol.setHydrogenMode(mWaterHydrogenMode) );
+		Platform.runLater(() -> {
+			mWaterHydrogenMode = mode;
+			if (mWaterMol != null)
+				mWaterMol.setHydrogenMode(mWaterHydrogenMode);
+		} );
 	}
 
 	public void setRefMolConstructionMode(int mode) {
-		mRefMolConstructionMode = mode;
-		if (mRefMol != null)
-			Platform.runLater(() -> mRefMol.setConstructionMode(mRefMolConstructionMode) );
+		Platform.runLater(() -> {
+			mRefMolConstructionMode = mode;
+			if (mRefMol != null)
+				mRefMol.setConstructionMode(mRefMolConstructionMode);
+		} );
 	}
 
 	public void setRefMolHydrogenMode(int mode) {
-		mRefMolHydrogenMode = mode;
-		if (mRefMol != null)
-			Platform.runLater(() -> mRefMol.setHydrogenMode(mRefMolHydrogenMode) );
+		Platform.runLater(() -> {
+			mRefMolHydrogenMode = mode;
+			if (mRefMol != null)
+				mRefMol.setHydrogenMode(mRefMolHydrogenMode);
+		} );
 	}
 
 	public void setRefMolColor(String color) {
-		mRefMolColor = color.equals("none") ? null : Color.valueOf(color);
-		if (mRefMol != null)
-			Platform.runLater(() -> mRefMol.setColor(mRefMolColor) );
+		Platform.runLater(() -> {
+			mRefMolColor = color.equals("none") ? null : Color.valueOf(color);
+			if (mRefMol != null)
+				mRefMol.setColor(mRefMolColor);
+		} );
 	}
 
 	public void setRefMolSurfaceColor(String color) {
-		mRefMolSurfaceColor = color.equals("none") ? null : Color.valueOf(color);
-		if (mRefMol != null)
-			Platform.runLater(() -> mRefMol.setSurfaceColor(MoleculeSurfaceAlgorithm.CONNOLLY, mRefMolSurfaceColor) );
+		Platform.runLater(() -> {
+			mRefMolSurfaceColor = color.equals("none") ? null : Color.valueOf(color);
+			if (mRefMol != null)
+				mRefMol.setSurfaceColor(MoleculeSurfaceAlgorithm.CONNOLLY, mRefMolSurfaceColor);
+		} );
 	}
 
 	public void setRefMolSurfaceMode(int mode) {
-		mRefMolSurfaceMode = mode;
-		if (mRefMol != null)
-			Platform.runLater(() -> mRefMol.setSurfaceMode(MoleculeSurfaceAlgorithm.CONNOLLY, mode) );
+		Platform.runLater(() -> {
+			mRefMolSurfaceMode = mode;
+			if (mRefMol != null)
+				mRefMol.setSurfaceMode(MoleculeSurfaceAlgorithm.CONNOLLY, mode);
+		} );
 	}
 
 	public void setRefMolSurfaceColorMode(int mode) {
-		mRefMolSurfaceColorMode = mode;
-		if (mRefMol != null)
-			Platform.runLater(() -> mRefMol.setSurfaceColorMode(MoleculeSurfaceAlgorithm.CONNOLLY, mode) );
+		Platform.runLater(() -> {
+			mRefMolSurfaceColorMode = mode;
+			if (mRefMol != null)
+				mRefMol.setSurfaceColorMode(MoleculeSurfaceAlgorithm.CONNOLLY, mode);
+		} );
 	}
 
 	public void setRefMolSurfaceTransparency(double transparency) {
-		mRefMolSurfaceTransparency = transparency;
-		if (mRefMol != null)
-			Platform.runLater(() -> mRefMol.setSurfaceTransparency(MoleculeSurfaceAlgorithm.CONNOLLY, transparency) );
+		Platform.runLater(() -> {
+			mRefMolSurfaceTransparency = transparency;
+			if (mRefMol != null)
+				mRefMol.setSurfaceTransparency(MoleculeSurfaceAlgorithm.CONNOLLY, transparency);
+		} );
 	}
 
 	public void setSingleConformerColor(String color) {
-		mSingleConformerColor = color.equals("none") ? null : Color.valueOf(color);
-		if (mSingleConformer != null)
-			Platform.runLater(() -> mSingleConformer.setColor(mSingleConformerColor) );
+		Platform.runLater(() -> {
+			mSingleConformerColor = color.equals("none") ? null : Color.valueOf(color);
+			if (mSingleConformer != null)
+				mSingleConformer.setColor(mSingleConformerColor);
+		} );
 	}
 
 	public void setSingleConformerConstructionMode(int mode) {
-		mSingleConformerConstructionMode = mode;
-		if (mSingleConformer != null)
-			Platform.runLater(() -> mSingleConformer.setConstructionMode(mSingleConformerConstructionMode) );
+		Platform.runLater(() -> {
+			mSingleConformerConstructionMode = mode;
+			if (mSingleConformer != null)
+				mSingleConformer.setConstructionMode(mSingleConformerConstructionMode);
+		} );
 	}
 
 	public void setSingleConformerHydrogenMode(int mode) {
-		mSingleConformerHydrogenMode = mode;
-		if (mSingleConformer != null)
-			Platform.runLater(() -> mSingleConformer.setHydrogenMode(mSingleConformerHydrogenMode) );
+		Platform.runLater(() -> {
+			mSingleConformerHydrogenMode = mode;
+			if (mSingleConformer != null)
+				mSingleConformer.setHydrogenMode(mSingleConformerHydrogenMode);
+		} );
 	}
 
 	public void setSingleConformerSurfaceColor(String color) {
-		mSingleConformerSurfaceColor = color.equals("none") ? null : Color.valueOf(color);
-		if (mSingleConformer != null)
-			Platform.runLater(() -> mSingleConformer.setSurfaceColor(MoleculeSurfaceAlgorithm.CONNOLLY, mSingleConformerSurfaceColor) );
+		Platform.runLater(() -> {
+			mSingleConformerSurfaceColor = color.equals("none") ? null : Color.valueOf(color);
+			if (mSingleConformer != null && mSingleConformer.getSurfaceMode(MoleculeSurfaceAlgorithm.CONNOLLY) != V3DMolecule.SURFACE_MODE_NONE)
+				mSingleConformer.setSurfaceColor(MoleculeSurfaceAlgorithm.CONNOLLY, mSingleConformerSurfaceColor);
+		} );
 	}
 
 	public void setSingleConformerSurfaceMode(int mode) {
-		mSingleConformerSurfaceMode = mode;
-		if (mSingleConformer != null)
-			Platform.runLater(() -> mSingleConformer.setSurfaceMode(MoleculeSurfaceAlgorithm.CONNOLLY, mode) );
+		Platform.runLater(() -> {
+			mSingleConformerSurfaceMode = mode;
+			if (mSingleConformer != null) {
+				mSingleConformer.setSurface(MoleculeSurfaceAlgorithm.CONNOLLY, mode, mSingleConformerSurfaceColorMode, mSingleConformerSurfaceTransparency);
+				if (mode != V3DMolecule.SURFACE_MODE_NONE)
+					mSingleConformer.setSurfaceColor(MoleculeSurfaceAlgorithm.CONNOLLY, mSingleConformerSurfaceColor);
+			}
+		} );
 	}
 
 	public void setSingleConformerSurfaceColorMode(int mode) {
-		mSingleConformerSurfaceColorMode = mode;
-		if (mSingleConformer != null)
-			Platform.runLater(() -> mSingleConformer.setSurfaceColorMode(MoleculeSurfaceAlgorithm.CONNOLLY, mode) );
+		Platform.runLater(() -> {
+			mSingleConformerSurfaceColorMode = mode;
+			if (mSingleConformer != null && mSingleConformer.getSurfaceMode(MoleculeSurfaceAlgorithm.CONNOLLY) != V3DMolecule.SURFACE_MODE_NONE)
+				mSingleConformer.setSurfaceColorMode(MoleculeSurfaceAlgorithm.CONNOLLY, mode);
+		} );
 	}
 
 	public void setSingleConformerSurfaceTransparency(double transparency) {
-		mSingleConformerSurfaceTransparency = transparency;
-		if (mSingleConformer != null)
-			Platform.runLater(() -> mSingleConformer.setSurfaceTransparency(MoleculeSurfaceAlgorithm.CONNOLLY, transparency) );
+		Platform.runLater(() -> {
+			mSingleConformerSurfaceTransparency = transparency;
+			if (mSingleConformer != null && mSingleConformer.getSurfaceMode(MoleculeSurfaceAlgorithm.CONNOLLY) != V3DMolecule.SURFACE_MODE_NONE)
+				mSingleConformer.setSurfaceTransparency(MoleculeSurfaceAlgorithm.CONNOLLY, transparency);
+		} );
 	}
 
 	private String toRGBString(Color color) {
@@ -600,9 +680,9 @@ public class JFXMolViewerPanel extends JFXPanel {
 	}
 
 	public void setSingleConformerShowTorsionStrain(boolean b) {
-		mSingleConformerShowTorsionStrain = b;
-		if (mSingleConformer != null) {
-			Platform.runLater(() -> {
+		Platform.runLater(() -> {
+			mSingleConformerShowTorsionStrain = b;
+			if (mSingleConformer != null) {
 				// removeTorsionStrainVisualization() throws an exception, if the strain is not shown
 				V3DMolecule conformer = mSingleConformer;
 				if (conformer != null && b == (conformer.getTorsionStrainVis() == null)) {
@@ -611,18 +691,20 @@ public class JFXMolViewerPanel extends JFXPanel {
 					else
 						conformer.removeTorsionStrainVisualization();
 				}
-			} );
-		}
+			}
+		} );
 	}
 
 	public void setSingleConformerShowRFPotential(boolean b) {
-		mSingleConformerShowRFPotential = b;
-		if (mSingleConformer != null) {
-			if (b)
-				Platform.runLater(() -> mSingleConformer.addRFPotentialMesh());
-			else
-				Platform.runLater(() -> mSingleConformer.removeRFPotentialMesh());
-		}
+		Platform.runLater(() -> {
+			mSingleConformerShowRFPotential = b;
+			if (mSingleConformer != null) {
+				if (b)
+					mSingleConformer.addRFPotentialMesh();
+				else
+					mSingleConformer.removeRFPotentialMesh();
+			}
+		} );
 	}
 
 	@Override
@@ -941,6 +1023,11 @@ public class JFXMolViewerPanel extends JFXPanel {
 					return;
 			}
 
+			if (mSingleConformer != null) {
+				mIsShowProteinCollision = (mSingleConformer.getCollisionMesh() != null);
+				mSingleConformer.removeCollisionMesh();
+			}
+
 			int sideChainMode = V3DMolecule.SIDECHAIN_MODE_NONE;
 			if (cavity != null) {
 				ArrayList<StereoMolecule> ligands = null;
@@ -957,7 +1044,7 @@ public class JFXMolViewerPanel extends JFXPanel {
 				int surfaceMode = (cavity.getAllAtoms()>MAX_ATOMS_FOR_SURFACE) ? mLargeCavitySurfaceMode : mCavitySurfaceMode;
 
 				mCavityMol = new V3DMolecule(cavity, ligands, constructionMode, mCavityHydrogenMode, ribbonMode, sideChainMode,
-						surfaceMode, mCavitySurfaceColorMode, mCavitySurfaceColor, mCavitySurfaceTransparency, 0);
+											surfaceMode, mCavitySurfaceColorMode, mCavitySurfaceColor, mCavitySurfaceTransparency, 0);
 				mCavityMol.setColor(mCavityMolColor);
 
 				if (mayInterrupt && updateID != mCurrentUpdateID)
@@ -980,6 +1067,9 @@ public class JFXMolViewerPanel extends JFXPanel {
 
 				mScene.addMolecule(mWaterMol, false);
 			}
+
+			if (mSingleConformer != null && mIsShowProteinCollision && mCavityMol != null)
+				mSingleConformer.addCollisionMesh(mCavityMol);
 
 			if (cavity != null || water != null) {
 				if (optimizeView) {
@@ -1213,6 +1303,7 @@ public class JFXMolViewerPanel extends JFXPanel {
 				mSingleConformerSurfaceMode = mSingleConformer.getSurfaceMode(MoleculeSurfaceAlgorithm.CONNOLLY);
 				mSingleConformerSurfaceColorMode = mSingleConformer.getSurfaceColorMode(MoleculeSurfaceAlgorithm.CONNOLLY);
 				mSingleConformerSurfaceTransparency = mSingleConformer.getSurfaceTransparency(MoleculeSurfaceAlgorithm.CONNOLLY);
+				mIsShowProteinCollision = (mSingleConformer.getCollisionMesh() != null);
 			}
 			mSingleConformer = null;
 
@@ -1242,6 +1333,8 @@ public class JFXMolViewerPanel extends JFXPanel {
 								mSingleConformerHydrogenMode, mSingleConformerColor, null,
 								mSingleConformerSurfaceMode, mSingleConformerSurfaceColorMode,
 								mSingleConformerSurfaceTransparency, isShowTorsionStrain, isShowRFPotential);
+						if (mIsShowProteinCollision && mCavityMol != null)
+							mSingleConformer.addCollisionMesh(mCavityMol);
 					}
 				} else {
 					Point3D cor = new Point3D(0, 0, 0);

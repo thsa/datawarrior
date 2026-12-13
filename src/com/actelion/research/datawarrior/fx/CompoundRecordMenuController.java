@@ -258,6 +258,9 @@ public class CompoundRecordMenuController implements V3DPopupMenuController {
 		boolean hasLigand = mTableModel.getColumnProperty(mCoordsColumn, CompoundTableConstants.cColumnPropertyNaturalLigand) != null;
 		if (hasLigand && hasCavity && fxmol.getRole() == V3DMolecule.MoleculeRole.MACROMOLECULE) {
 			StereoMolecule ligand = mConformerPanel.getOverlayMolecule();
+			if (ligand == null)
+				ligand = new IDCodeParserWithoutCoordinateInvention().getCompactMolecule(
+						mTableModel.getColumnProperty(mCoordsColumn, CompoundTableConstants.cColumnPropertyNaturalLigand));
 			JFXMolViewerPanel.markAtomsInCropDistance(fxmol.getMolecule(), ligand, ligand.getCenterOfGravity());
 		}
 	}

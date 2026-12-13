@@ -100,6 +100,7 @@ public class DERuntimeProperties extends RuntimeProperties {
 	private static final String cMolViewerSingleConformerSurfaceTransparency = "fxmvSingleConformerSurfaceTransparency";
 	private static final String cMolViewerSingleConformerShowRFPotential = "fxmvSingleConformerShowRFPotential";
 	private static final String cMolViewerSingleConformerShowTorsionStrain = "fxmvSingleConformerShowTorsionStrain";
+	private static final String cMolViewerSingleConformerShowProteinCollision = "fxmvSingleConformerShowProteinCollision";
 	private static final String cMolViewerCavityColor = "fxmvCavityColor";
 	private static final String cMolViewerCavityConstructionMode = "fxmvCavityConstructionMode";
 	private static final String cMolViewerCavityHydrogenMode = "fxmvCavityHydrogenMode";
@@ -505,27 +506,27 @@ public class DERuntimeProperties extends RuntimeProperties {
 				String confSurfaceColor = getProperty(cDetailView+"_"+column3DName+"_"+cMolViewerSingleConformerSurfaceColor);
 				if (confSurfaceColor != null)
 					panel3D.setSingleConformerSurfaceColor(confSurfaceColor);
-				int confSurfaceMode = decodeProperty(cDetailView+"_"+column3DName+"_"+cMolViewerSingleConformerSurfaceMode, V3DMolecule.SURFACE_MODE_CODE);
-				if (confSurfaceMode != -1)
-					panel3D.setSingleConformerSurfaceMode(confSurfaceMode);
 				int confSurfaceColorMode = decodeProperty(cDetailView+"_"+column3DName+"_"+cMolViewerSingleConformerSurfaceColorMode, SurfaceMesh.SURFACE_COLOR_MODE_CODE);
 				if (confSurfaceColorMode != -1)
 					panel3D.setSingleConformerSurfaceColorMode(confSurfaceColorMode);
 				String confSurfaceTransparency = getProperty(cDetailView+"_"+column3DName+"_"+cMolViewerSingleConformerSurfaceTransparency);
 				if (confSurfaceTransparency != null)
 					panel3D.setSingleConformerSurfaceTransparency(Double.parseDouble(confSurfaceTransparency));
+				int confSurfaceMode = decodeProperty(cDetailView+"_"+column3DName+"_"+cMolViewerSingleConformerSurfaceMode, V3DMolecule.SURFACE_MODE_CODE);
+				if (confSurfaceMode != -1)
+					panel3D.setSingleConformerSurfaceMode(confSurfaceMode);
 				String confShowRFPotential = getProperty(cDetailView+"_"+column3DName+"_"+cMolViewerSingleConformerShowRFPotential);
 				if (confShowRFPotential != null)
 					panel3D.setSingleConformerShowRFPotential("true".equals(confShowRFPotential));
 				String confShowTorsionStrain = getProperty(cDetailView+"_"+column3DName+"_"+cMolViewerSingleConformerShowTorsionStrain);
 				if (confShowTorsionStrain != null)
 					panel3D.setSingleConformerShowTorsionStrain("true".equals(confShowTorsionStrain));
+				String confShowCollision = getProperty(cDetailView+"_"+column3DName+"_"+cMolViewerSingleConformerShowProteinCollision);
+				if (confShowCollision != null)
+					panel3D.setShowProteinCollision("true".equals(confShowCollision));
 				String cavityColor = getProperty(cDetailView+"_"+column3DName+"_"+cMolViewerCavityColor);
 				if (cavityColor != null)
 					panel3D.setCavityMolColor(cavityColor);
-				String cavitySurfaceColor = getProperty(cDetailView+"_"+column3DName+"_"+cMolViewerCavitySurfaceColor);
-				if (cavitySurfaceColor != null)
-					panel3D.setCavitySurfaceColor(cavitySurfaceColor);
 				int cavityConstructionMode = decodeProperty(cDetailView+"_"+column3DName+"_"+cMolViewerCavityConstructionMode, MoleculeArchitect.CONSTRUCTION_MODE_CODE);
 				if (cavityConstructionMode != -1)
 					panel3D.setCavityConstructionMode(cavityConstructionMode);
@@ -538,15 +539,18 @@ public class DERuntimeProperties extends RuntimeProperties {
 				int cavitySideChainMode = decodeProperty(cDetailView+"_"+column3DName+"_"+cMolViewerCavitySideChainMode, V3DMolecule.SIDECHAIN_MODE_CODE);
 				if (cavitySideChainMode != -1)
 					panel3D.setCavitySideChainMode(cavitySideChainMode);
-				int cavitySurfaceMode = decodeProperty(cDetailView+"_"+column3DName+"_"+cMolViewerCavitySurfaceMode, V3DMolecule.SURFACE_MODE_CODE);
-				if (cavitySurfaceMode != -1)
-					panel3D.setCavitySurfaceMode(cavitySurfaceMode);
 				int cavitySurfaceColorMode = decodeProperty(cDetailView+"_"+column3DName+"_"+cMolViewerCavitySurfaceColorMode, SurfaceMesh.SURFACE_COLOR_MODE_CODE);
 				if (cavitySurfaceColorMode != -1)
 					panel3D.setCavitySurfaceColorMode(cavitySurfaceColorMode);
 				String cavitySurfaceTransparency = getProperty(cDetailView+"_"+column3DName+"_"+cMolViewerCavitySurfaceTransparency);
 				if (cavitySurfaceTransparency != null)
 					panel3D.setCavitySurfaceTransparency(Double.parseDouble(cavitySurfaceTransparency));
+				String cavitySurfaceColor = getProperty(cDetailView+"_"+column3DName+"_"+cMolViewerCavitySurfaceColor);
+				if (cavitySurfaceColor != null)
+					panel3D.setCavitySurfaceColor(cavitySurfaceColor);
+				int cavitySurfaceMode = decodeProperty(cDetailView+"_"+column3DName+"_"+cMolViewerCavitySurfaceMode, V3DMolecule.SURFACE_MODE_CODE);
+				if (cavitySurfaceMode != -1)
+					panel3D.setCavitySurfaceMode(cavitySurfaceMode);
 				String waterColor = getProperty(cDetailView+"_"+column3DName+"_"+cMolViewerWaterColor);
 				if (waterColor != null)
 					panel3D.setWaterMolColor(waterColor);
@@ -2065,6 +2069,7 @@ public class DERuntimeProperties extends RuntimeProperties {
 				setProperty(cDetailView+"_"+column3DName+"_"+cMolViewerSingleConformerSurfaceTransparency, DoubleFormat.toString(confSurfaceTransparency));
 				setProperty(cDetailView+"_"+column3DName+"_"+cMolViewerSingleConformerShowTorsionStrain, panel3D.isSingleConformerShowTorsionStrain() ? "true" : "false");
 				setProperty(cDetailView+"_"+column3DName+"_"+cMolViewerSingleConformerShowRFPotential, panel3D.isSingleConformerShowRFPotential() ? "true" : "false");
+				setProperty(cDetailView+"_"+column3DName+"_"+cMolViewerSingleConformerShowProteinCollision, panel3D.isShowProteinCollision() ? "true" : "false");
 				int refMolConstructionMode = panel3D.getRefMolConstructionMode();
 				setProperty(cDetailView+"_"+column3DName+"_"+cMolViewerRefMolConstructionMode, MoleculeArchitect.CONSTRUCTION_MODE_CODE[refMolConstructionMode]);
 				int refMolHydrogenMode = panel3D.getRefMolHydrogenMode();

@@ -2,11 +2,11 @@
  * Copyright 2017 Idorsia Pharmaceuticals Ltd., Hegenheimermattweg 91, CH-4123 Allschwil, Switzerland
  *
  * This file is part of DataWarrior.
- * 
+ *
  * DataWarrior is free software: you can redistribute it and/or modify it under the terms of the
  * GNU General Public License as published by the Free Software Foundation, either version 3 of
  * the License, or (at your option) any later version.
- * 
+ *
  * DataWarrior is distributed in the hope that it will be useful, but WITHOUT ANY WARRANTY;
  * without even the implied warranty of MERCHANTABILITY or FITNESS FOR A PARTICULAR PURPOSE.
  * See the GNU General Public License for more details.
@@ -20,12 +20,15 @@ package com.actelion.research.table.view;
 
 import com.actelion.research.chem.IDCodeParserWithoutCoordinateInvention;
 import com.actelion.research.chem.StereoMolecule;
+import com.actelion.research.chem.conf.HydrogenAssembler;
 import com.actelion.research.chem.io.CompoundTableConstants;
 import com.actelion.research.datawarrior.fx.CompoundRecordMenuController;
 import com.actelion.research.datawarrior.fx.JFXMolViewerPanel;
 import com.actelion.research.gui.form.*;
 import com.actelion.research.table.CompoundTableColorHandler;
 import com.actelion.research.table.model.*;
+import org.openmolecules.fx.viewer3d.V3DScene;
+import org.openmolecules.render.MoleculeArchitect;
 
 import javax.swing.*;
 import java.awt.*;
@@ -97,11 +100,11 @@ public class JCompoundTableForm extends JFormView implements CompoundTableColorH
 												CompoundTableModel.cColumnPropertyUseThumbNail) != null);
 					}
 				}
-	
+
 			if (formObject instanceof ReferenceFormObject) {
 				initializeReferenceResolution(formObject);
 				}
-	
+
 			if (formObject.getComponent() instanceof JResultDetailView) {
 				((JResultDetailView)formObject.getComponent()).setResultDetailPopupItemProvider(mTableModel.getDetailHandler());
 				}
@@ -109,28 +112,60 @@ public class JCompoundTableForm extends JFormView implements CompoundTableColorH
 			if (formObject instanceof JStructure3DFormObject) {
 				int column = mTableModel.findColumn(formObject.getKey());
 				if (column != -1) {
-					String overlayIDCode = mTableModel.getColumnProperty(column, CompoundTableConstants.cColumnPropertySuperposeMolecule);
-					StereoMolecule overlayMol = new IDCodeParserWithoutCoordinateInvention().getCompactMolecule(overlayIDCode);
-					if (overlayMol != null)
-						((JStructure3DFormObject)formObject).setReferenceMolecule(overlayMol);
-
-					String cavityIDCode = mTableModel.getColumnProperty(column, CompoundTableConstants.cColumnPropertyProteinCavity);
-					StereoMolecule cavityMol = new IDCodeParserWithoutCoordinateInvention().getCompactMolecule(cavityIDCode);
-					String waterIDCode = mTableModel.getColumnProperty(column, CompoundTableConstants.cColumnPropertyCavityWater);
-					StereoMolecule waterMol = new IDCodeParserWithoutCoordinateInvention().getCompactMolecule(waterIDCode);
-					String ligandIDCode = mTableModel.getColumnProperty(column, CompoundTableConstants.cColumnPropertyNaturalLigand);
-					StereoMolecule ligandMol = new IDCodeParserWithoutCoordinateInvention().getCompactMolecule(ligandIDCode);
-					if (cavityMol != null || waterMol != null)
-						((JStructure3DFormObject)formObject).setCavityMolecule(cavityMol, waterMol, ligandMol);
-
-					((JStructure3DFormObject)formObject).setPopupMenuController(new CompoundRecordMenuController(
-							(JFXMolViewerPanel)formObject.getComponent(), mTableModel, column, false));
+					initialize3D((JStructure3DFormObject)formObject);
+//					String overlayIDCode = mTableModel.getColumnProperty(column, CompoundTableConstants.cColumnPropertySuperposeMolecule);
+//					StereoMolecule overlayMol = new IDCodeParserWithoutCoordinateInvention().getCompactMolecule(overlayIDCode);
+//					if (overlayMol != null)
+//						((JStructure3DFormObject)formObject).setReferenceMolecule(overlayMol);
+//
+//					String cavityIDCode = mTableModel.getColumnProperty(column, CompoundTableConstants.cColumnPropertyProteinCavity);
+//					StereoMolecule cavityMol = new IDCodeParserWithoutCoordinateInvention().getCompactMolecule(cavityIDCode);
+//					String waterIDCode = mTableModel.getColumnProperty(column, CompoundTableConstants.cColumnPropertyCavityWater);
+//					StereoMolecule waterMol = new IDCodeParserWithoutCoordinateInvention().getCompactMolecule(waterIDCode);
+//					String ligandIDCode = mTableModel.getColumnProperty(column, CompoundTableConstants.cColumnPropertyNaturalLigand);
+//					StereoMolecule ligandMol = new IDCodeParserWithoutCoordinateInvention().getCompactMolecule(ligandIDCode);
+//					if (cavityMol != null || waterMol != null)
+//						((JStructure3DFormObject)formObject).setCavityMolecule(cavityMol, waterMol, ligandMol);
+//
+//					((JStructure3DFormObject)formObject).setPopupMenuController(new CompoundRecordMenuController(
+//							(JFXMolViewerPanel)formObject.getComponent(), mTableModel, column, false));
 					}
 				}
 			}
 
 		return formObject;
 		}
+
+	private void initialize3D(JStructure3DFormObject formObject) {
+		int column = mTableModel.findColumn(formObject.getKey());
+		String cavity = mTableModel.getColumnProperty(column, CompoundTableConstants.cColumnPropertyProteinCavity);
+		StereoMolecule cavityMol = (cavity == null) ? null : new IDCodeParserWithoutCoordinateInvention().getCompactMolecule(cavity);
+		String water = mTableModel.getColumnProperty(column, CompoundTableConstants.cColumnPropertyCavityWater);
+		StereoMolecule waterMol = (water == null) ? null : new IDCodeParserWithoutCoordinateInvention().getCompactMolecule(water);
+
+		final JFXMolViewerPanel view = (JFXMolViewerPanel)formObject.getComponent();
+		view.setSingleConformerHydrogenMode(cavityMol == null && waterMol == null ? MoleculeArchitect.HYDROGEN_MODE_ALL : MoleculeArchitect.HYDROGEN_MODE_NONE);
+		view.setRefMolHydrogenMode(cavityMol == null && waterMol == null ? MoleculeArchitect.HYDROGEN_MODE_ALL : MoleculeArchitect.HYDROGEN_MODE_NONE);
+		view.setOverlayMolHydrogenMode(cavityMol == null && waterMol == null ? MoleculeArchitect.HYDROGEN_MODE_ALL : MoleculeArchitect.HYDROGEN_MODE_NONE);
+
+		String overlay = mTableModel.getColumnProperty(column, CompoundTableConstants.cColumnPropertySuperposeMolecule);
+		StereoMolecule overlayMol = (overlay == null) ? null : new IDCodeParserWithoutCoordinateInvention().getCompactMolecule(overlay);
+		if (overlayMol != null) {
+			new HydrogenAssembler(overlayMol).addImplicitHydrogens();
+			view.setOverlayMolecule(overlayMol, true);
+		}
+
+		boolean showLigand = !"false".equals(mTableModel.getColumnProperty(column, CompoundTableConstants.cColumnPropertyShowNaturalLigand));
+		String ligand = mTableModel.getColumnProperty(column, CompoundTableConstants.cColumnPropertyNaturalLigand);
+		StereoMolecule ligandMol = (ligand == null) ? null : new IDCodeParserWithoutCoordinateInvention().getCompactMolecule(ligand);
+		if (cavityMol != null || waterMol != null)
+			view.setProteinCavity(cavityMol, waterMol, ligandMol, true, false);
+		if (showLigand && ligandMol != null)
+			view.setOverlayMolecule(ligandMol, cavityMol == null);
+
+		view.setPopupMenuController(new CompoundRecordMenuController(view, mTableModel, column, true));
+		view.setAnimationMode(cavityMol == null ? V3DScene.ANIMATION_ROTATE : V3DScene.ANIMATION_OSCILLATE);
+	}
 
 	public void createDefaultLayout() {
 		int columnCount = Math.max(1, Math.round((float)Math.sqrt((float)mTableModel.getTotalColumnCount()/3f)));
@@ -466,11 +501,11 @@ public class JCompoundTableForm extends JFormView implements CompoundTableColorH
 
 	    return mPageFormat;
 		}
-	
+
 	public Printable getPrintable(int pageIndex) {
 	    return this;
 		}
-	
+
 	public void setPrintMode(int mode, int columns, int rows) {
 	    mPrintMode = mode;
 	    mPrintColumns = columns;
@@ -490,10 +525,10 @@ public class JCompoundTableForm extends JFormView implements CompoundTableColorH
 
 	    if (recordCount == 0)
 			return NO_SUCH_PAGE;
-	            
+
 	    int recordsPerPage = mPrintColumns * mPrintRows;
 	    int maxPageIndex = (recordCount-1) / recordsPerPage;
-	    
+
 	    if (pageIndex > maxPageIndex)
 			return NO_SUCH_PAGE;
 

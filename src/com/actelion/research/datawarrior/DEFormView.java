@@ -352,7 +352,7 @@ public class DEFormView extends JComponent implements ActionListener,CompoundTab
 		if (currentRecordIndex == -1)
 			mLabel.setText("No active row");
 		else
-			mLabel.setText(""+(1+currentRecordIndex)+" of "+mTableModel.getRowCount());
+			mLabel.setText((1+currentRecordIndex)+" of "+mTableModel.getRowCount());
 		}
 
 /* 	public int print(Graphics g, PageFormat pageFormat, int pageIndex) throws PrinterException {

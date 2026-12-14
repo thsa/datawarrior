@@ -448,9 +448,11 @@ public class JFXMolViewerPanel extends JFXPanel {
 	}
 
 	public void setCavityHydrogenMode(int mode) {
-		mCavityHydrogenMode = mode;
-		if (mCavityMol != null)
-			Platform.runLater(() -> mCavityMol.setHydrogenMode(mCavityHydrogenMode) );
+		Platform.runLater(() -> {
+			mCavityHydrogenMode = mode;
+			if (mCavityMol != null)
+				mCavityMol.setHydrogenMode(mCavityHydrogenMode);
+		} );
 	}
 
 	public void setCavityRibbonMode(int mode) {

@@ -21,12 +21,14 @@ package com.actelion.research.gui.form;
 import com.actelion.research.chem.IDCodeParser;
 import com.actelion.research.chem.IDCodeParserWithoutCoordinateInvention;
 import com.actelion.research.chem.StereoMolecule;
+import com.actelion.research.chem.io.CompoundTableConstants;
+import com.actelion.research.datawarrior.fx.CompoundRecordMenuController;
 import com.actelion.research.datawarrior.fx.JFXMolViewerPanel;
 import com.actelion.research.gui.hidpi.HiDPIHelper;
+import com.actelion.research.table.model.CompoundTableModel;
 import com.actelion.research.util.ArrayUtils;
 import javafx.application.Platform;
 import javafx.embed.swing.SwingFXUtils;
-import javafx.geometry.Point3D;
 import javafx.scene.image.WritableImage;
 import org.openmolecules.fx.viewer3d.V3DPopupMenuController;
 import org.openmolecules.fx.viewer3d.V3DScene;
@@ -44,7 +46,7 @@ public class JStructure3DFormObject extends AbstractFormObject {
 
 	public JStructure3DFormObject(String key, String type) {
 		super(key, type);
-		mComponent = new JFXMolViewerPanel(false, V3DScene.CONFORMER_VIEW_MODE) {
+		mComponent = new JFXMolViewerPanel(false, V3DScene.CONFORMER_VIEW_MODE & ~V3DScene.SETTING_ALLOW_PHARMACOPHORES) {
 			@Override public void paintComponent(Graphics g) {
 				super.paintComponent(g);
 				if (mBorder != null)
@@ -78,17 +80,33 @@ public class JStructure3DFormObject extends AbstractFormObject {
 		((JFXMolViewerPanel)mComponent).setPopupMenuController(controller);
 	}
 
-	public void setReferenceMolecule(StereoMolecule refMol) {
-		((JFXMolViewerPanel)mComponent).setOverlayMolecule(refMol, mCavityMol == null && mWaterMol == null);
-		mOverlayMol = refMol;
-		}
+//	public void setReferenceMolecule(StereoMolecule refMol) {
+//		((JFXMolViewerPanel)mComponent).setOverlayMolecule(refMol, mCavityMol == null && mWaterMol == null);
+//		mOverlayMol = refMol;
+//		}
+//
+//	public void setCavityMolecule(StereoMolecule cavity, StereoMolecule water, StereoMolecule ligand) {
+//		((JFXMolViewerPanel)mComponent).setProteinCavity(cavity, water, ligand, true, false);
+//		((JFXMolViewerPanel)mComponent).setOverlayMolecule(ligand, false);
+//		mCavityMol = cavity;
+//		mWaterMol = water;
+//		mLigandMol = ligand;
+//		}
 
-	public void setCavityMolecule(StereoMolecule cavity, StereoMolecule water, StereoMolecule ligand) {
-		((JFXMolViewerPanel)mComponent).setProteinCavity(cavity, water, ligand, true, false);
-		((JFXMolViewerPanel)mComponent).setOverlayMolecule(ligand, false);
-		mCavityMol = cavity;
-		mWaterMol = water;
-		mLigandMol = ligand;
+	private void update() {
+		CompoundRecordMenuController controller = (CompoundRecordMenuController)((JFXMolViewerPanel)getComponent()).getPopupMenuController();
+		CompoundTableModel tableModel = controller.getTableModel();
+		int column3D = tableModel.findColumn(getKey());
+		String superposeWhat = tableModel.getColumnProperty(column3D, CompoundTableConstants.cColumnPropertySuperpose);
+		boolean isSuperposeRefRow = CompoundTableConstants.cSuperposeValueReferenceRow.equals(superposeWhat);
+		String alignString = tableModel.getColumnProperty(column3D, CompoundTableConstants.cColumnPropertySuperposeAlign);
+		int alignMethod = CompoundTableConstants.cSuperposeAlignValueShape.equals(alignString) ? CompoundRecordMenuController.ALIGN_BY_SHAPE
+				: CompoundTableConstants.cSuperposeAlignValueMCS.equals(alignString) ? CompoundRecordMenuController.ALIGN_BY_MCS : CompoundRecordMenuController.ALIGN_DONT_NONE;
+		int superposeColumn = tableModel.findColumn(superposeWhat);
+		int cavityColumn = tableModel.findColumn(tableModel.getColumnProperty(column3D, CompoundTableConstants.cColumnPropertyProteinCavityColumn));
+		int waterColumn = tableModel.findColumn(tableModel.getColumnProperty(column3D, CompoundTableConstants.cColumnPropertyCavityWaterColumn));
+		controller.setParentRecord(tableModel.getActiveRow());
+		controller.update3DView(isSuperposeRefRow, alignMethod, superposeColumn, cavityColumn, waterColumn);
 		}
 
 	@Override
@@ -97,48 +115,53 @@ public class JStructure3DFormObject extends AbstractFormObject {
 		return (molList.isEmpty()) ? null : molList.get(0);
 		}
 
-    @Override
+	@Override
 	public void setData(Object data) {
-		if (data == null) {
-			((JFXMolViewerPanel)mComponent).clear();
-			}
-		else if (data instanceof StereoMolecule) {
-			((JFXMolViewerPanel)mComponent).clear();
-			((JFXMolViewerPanel)mComponent).addMolecule((StereoMolecule)data, null, null);
-			if (mCavityMol == null && mWaterMol == null)
-				((JFXMolViewerPanel)mComponent).optimizeView();
-			}
-		else if (data instanceof String) {
-			((JFXMolViewerPanel)mComponent).clear();
+		update();
+	}
 
-			byte[] idcode = ((String)data).getBytes();
-			int index = ArrayUtils.indexOf(idcode, (byte)9);
-
-			if (index != -1 && idcode.length > index+2) {
-				StereoMolecule mol = new IDCodeParserWithoutCoordinateInvention().getCompactMolecule(idcode, idcode, 0, index+1);
-				index = ArrayUtils.indexOf(idcode, (byte)32, index+1);
-				if (index == -1) {
-					((JFXMolViewerPanel)mComponent).addMolecule(mol, null, null);
-					}
-				else {
-					int count = 2;
-					for (int i=index+1; i<idcode.length; i++)
-						if (idcode[i] == (byte)32)
-							count++;
-
-					Point3D cor = new Point3D(0,0,0);
-					for (int i=0; i<count; i++) {
-						javafx.scene.paint.Color color = javafx.scene.paint.Color.hsb(360f * i / count, 0.75, 0.6);
-						((JFXMolViewerPanel)mComponent).addMolecule(mol, color, cor);
-						mol = new IDCodeParserWithoutCoordinateInvention().getCompactMolecule(idcode, idcode, 0, index+1);
-						index = ArrayUtils.indexOf(idcode, (byte)32, index+1);
-						}
-					}
-				if (mCavityMol == null && mWaterMol == null)
-					((JFXMolViewerPanel)mComponent).optimizeView();
-				}
-			}
-		}
+//	@Override
+//	public void setData(Object data) {
+//		if (data == null) {
+//			((JFXMolViewerPanel)mComponent).clear();
+//			}
+//		else if (data instanceof StereoMolecule) {
+//			((JFXMolViewerPanel)mComponent).clear();
+//			((JFXMolViewerPanel)mComponent).addMolecule((StereoMolecule)data, null, null);
+//			if (mCavityMol == null && mWaterMol == null)
+//				((JFXMolViewerPanel)mComponent).optimizeView();
+//			}
+//		else if (data instanceof String) {
+//			((JFXMolViewerPanel)mComponent).clear();
+//
+//			byte[] idcode = ((String)data).getBytes();
+//			int index = ArrayUtils.indexOf(idcode, (byte)9);
+//
+//			if (index != -1 && idcode.length > index+2) {
+//				StereoMolecule mol = new IDCodeParserWithoutCoordinateInvention().getCompactMolecule(idcode, idcode, 0, index+1);
+//				index = ArrayUtils.indexOf(idcode, (byte)32, index+1);
+//				if (index == -1) {
+//					((JFXMolViewerPanel)mComponent).addMolecule(mol, null, null);
+//					}
+//				else {
+//					int count = 2;
+//					for (int i=index+1; i<idcode.length; i++)
+//						if (idcode[i] == (byte)32)
+//							count++;
+//
+//					Point3D cor = new Point3D(0,0,0);
+//					for (int i=0; i<count; i++) {
+//						javafx.scene.paint.Color color = javafx.scene.paint.Color.hsb(360f * i / count, 0.75, 0.6);
+//						((JFXMolViewerPanel)mComponent).addMolecule(mol, color, cor);
+//						mol = new IDCodeParserWithoutCoordinateInvention().getCompactMolecule(idcode, idcode, 0, index+1);
+//						index = ArrayUtils.indexOf(idcode, (byte)32, index+1);
+//						}
+//					}
+//				if (mCavityMol == null && mWaterMol == null)
+//					((JFXMolViewerPanel)mComponent).optimizeView();
+//				}
+//			}
+//		}
 
     @Override
 	public int getDefaultRelativeHeight() {

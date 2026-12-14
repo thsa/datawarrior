@@ -65,6 +65,10 @@ public class CompoundRecordMenuController implements V3DPopupMenuController {
 		mCoordsColumns = mTableModel.getSpecialColumnList(CompoundTableConstants.cColumnType3DCoordinates);
 	}
 
+	public CompoundTableModel getTableModel() {
+		return mTableModel;
+	}
+
 	/**
 	 * Must be updated from outside, if columns are deleted from the table and coordsColumn index changes
 	 * @param coordsColumn

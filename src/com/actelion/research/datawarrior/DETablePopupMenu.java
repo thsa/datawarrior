@@ -46,6 +46,7 @@ public class DETablePopupMenu extends JPopupMenu implements ActionListener {
     private static final String SET_COLUMN_ALIAS = "Set Column Alias...";
     private static final String SET_COLUMN_DESCRIPTION = "Set Column Description...";
 	private static final String SET_COLUMN_REFERENCE = "Set Column Reference...";
+	private static final String SET_COLUMN_FONT_SIZE = "Set Column Font Size";
 	private static final String SHOW_AS_LINK = "Show As Clickable Link";
 	private static final String SET_COLUMN_DATA_TYPE = "Set Column Data Type To";
     private static final String SET_CATEGORY_CUSTOM_ORDER = "Set Category Custom Order...";
@@ -88,11 +89,11 @@ public class DETablePopupMenu extends JPopupMenu implements ActionListener {
 
 	private static final int MAX_ROWS_FOR_LINK_CHECK = 100;
 
-    private CompoundTableModel	mTableModel;
-	private int					mColumn;
-	private DEFrame    			mParentFrame;
-	private DEParentPane		mParentPane;
-	private DETableView         mTableView;
+    private final CompoundTableModel	mTableModel;
+	private final int					mColumn;
+	private final DEFrame    			mParentFrame;
+	private final DEParentPane			mParentPane;
+	private final DETableView			mTableView;
 
 	public DETablePopupMenu(DEFrame parent, DEParentPane parentPane, DETableView tableView, int column) {
 		super();
@@ -140,7 +141,16 @@ public class DETablePopupMenu extends JPopupMenu implements ActionListener {
 
 		addItem(SET_COLUMN_ALIAS);
 		addItem(SET_COLUMN_DESCRIPTION);
-		addItem(SET_COLUMN_REFERENCE);
+		if (specialType == null) {
+			int fontSizePercent = com.actelion.research.table.MultiLineCellRenderer.getFontSizePercent(mTableModel, column);
+			JMenu fontSizeMenu = new JMenu(SET_COLUMN_FONT_SIZE+" ("+fontSizePercent+"%)");
+			for (int percent:com.actelion.research.table.MultiLineCellRenderer.FONT_SIZE_PERCENT) {
+				JRadioButtonMenuItem item = new JRadioButtonMenuItem(percent+"%", percent == fontSizePercent);
+				item.addActionListener(e -> setRelativeColumnFontSize(percent));
+				fontSizeMenu.add(item);
+			}
+			add(fontSizeMenu);
+		}
 
 		if (specialType == null) {
 			String forceCategoriesSuffix = mTableModel.isForceCategories(column) ? CompoundTableConstants.cForceCategoriesCode : "";
@@ -162,6 +172,8 @@ public class DETablePopupMenu extends JPopupMenu implements ActionListener {
 			categoryItem.setActionCommand(TYPE+CompoundTableConstants.cDataTypeCode[mTableModel.getExplicitDataType(column)]+forceCategoriesSuffix);
 			dataTypeMenu.add(categoryItem);
 			}
+
+		addItem(SET_COLUMN_REFERENCE);
 
 		if (DETaskSetCategoryCustomOrder.columnQualifies(mTableModel, column)) {
 	        addSeparator();
@@ -313,6 +325,18 @@ public class DETablePopupMenu extends JPopupMenu implements ActionListener {
 		zoomReset.addActionListener(e -> zoomTable.zoom(1.0 / zoomTable.getZoom()));
 		zoomMenu.add(zoomReset);
 		add(zoomMenu);
+		}
+
+	/**
+	 * Sets the font size of the column's cells in percent of the table's font size.
+	 * 100% is stored as no property.
+	 * @param percent
+	 */
+	private void setRelativeColumnFontSize(int percent) {
+		java.util.HashMap<String,String> properties = new java.util.HashMap<>();
+		properties.put(com.actelion.research.table.MultiLineCellRenderer.cColumnPropertyFontSize, (percent == 100) ? null : Integer.toString(percent));
+		new DETaskSetColumnProperties(mParentFrame, mColumn, properties, false).defineAndRun();
+		mTableView.getTable().repaint();
 		}
 
 	private void addItem(String text) {

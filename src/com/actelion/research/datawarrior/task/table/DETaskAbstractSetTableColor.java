@@ -2,11 +2,11 @@
  * Copyright 2017 Idorsia Pharmaceuticals Ltd., Hegenheimermattweg 91, CH-4123 Allschwil, Switzerland
  *
  * This file is part of DataWarrior.
- * 
+ *
  * DataWarrior is free software: you can redistribute it and/or modify it under the terms of the
  * GNU General Public License as published by the Free Software Foundation, either version 3 of
  * the License, or (at your option) any later version.
- * 
+ *
  * DataWarrior is distributed in the hope that it will be useful, but WITHOUT ANY WARRANTY;
  * without even the implied warranty of MERCHANTABILITY or FITNESS FOR A PARTICULAR PURPOSE.
  * See the GNU General Public License for more details.
@@ -31,9 +31,12 @@ import java.util.Properties;
 
 public abstract class DETaskAbstractSetTableColor extends DETaskAbstractSetColor {
 	private static final String PROPERTY_COLUMN = "column";
+	private static final String PROPERTY_ADAPT_COLOR = "adaptColor";
 
-    private int			mTableColumn,mColorType;
-    private JComboBox	mComboBoxColumn;
+    private final int			mTableColumn;
+	private final int			mColorType;
+    private JComboBox<String>	mComboBoxColumn;
+	private JCheckBox			mCheckBoxAdaptColor;
 
 	public DETaskAbstractSetTableColor(Frame owner,
 									   DEMainPane mainPane,
@@ -66,7 +69,7 @@ public abstract class DETaskAbstractSetTableColor extends DETaskAbstractSetColor
 		JPanel p = (JPanel)super.createViewOptionContent();
 
 		int selected = -1;
-		mComboBoxColumn = new JComboBox();
+		mComboBoxColumn = new JComboBox<>();
 		for (int column=0; column<getTableModel().getTotalColumnCount(); column++) {
 			if (getTableModel().isColumnDisplayable(column)) {
 				if (column == mTableColumn)
@@ -80,22 +83,37 @@ public abstract class DETaskAbstractSetTableColor extends DETaskAbstractSetColor
 			mComboBoxColumn.setSelectedIndex(0);
 		mComboBoxColumn.setEditable(mTableColumn == -1);
 		mComboBoxColumn.setEnabled(mTableColumn == -1);
-		
+
 		mComboBoxColumn.addItemListener(this);
 		p.add(new JLabel("Table column:"), "1,3");
 		p.add(mComboBoxColumn, "3,3");
+
+		if (mColorType == CompoundTableColorHandler.BACKGROUND) {
+			mCheckBoxAdaptColor = new JCheckBox("Adapt brightness for readability");
+			mCheckBoxAdaptColor.setHorizontalAlignment(SwingConstants.CENTER);
+			mCheckBoxAdaptColor.addActionListener(this);
+			p.add(mCheckBoxAdaptColor, "1,13,3,13");
+			}
 		return p;
 		}
 
 	@Override
 	public void applyConfiguration(CompoundTableView view, Properties configuration, boolean isAdjusting) {
-		if (view instanceof DETableView)
+		if (view instanceof DETableView) {
+			if (mColorType == CompoundTableColorHandler.BACKGROUND) {	// before setting the colors, which causes a repaint
+				VisualizationColor vc = getVisualizationColor(view, configuration);
+				if (vc != null)
+					vc.setAdaptColor(!"false".equals(configuration.getProperty(PROPERTY_ADAPT_COLOR)));
+				}
 			super.applyConfiguration(view, configuration, isAdjusting);
+			}
 		}
 
 	@Override
 	public void setDialogToConfiguration(Properties configuration) {
 		super.setDialogToConfiguration(configuration);
+		if (mCheckBoxAdaptColor != null)
+			mCheckBoxAdaptColor.setSelected(!"false".equals(configuration.getProperty(PROPERTY_ADAPT_COLOR)));
 		if (!hasInteractiveView()) {
 			int column = getTableModel().findColumn(configuration.getProperty(PROPERTY_COLUMN));
 			if (column == -1)
@@ -112,12 +130,17 @@ public abstract class DETaskAbstractSetTableColor extends DETaskAbstractSetColor
 	public void addDialogConfiguration(Properties configuration) {
 		super.addDialogConfiguration(configuration);
 		configuration.setProperty(PROPERTY_COLUMN, getTableModel().getColumnTitleNoAlias((String)mComboBoxColumn.getSelectedItem()));
+		if (mCheckBoxAdaptColor != null && !mCheckBoxAdaptColor.isSelected())
+			configuration.setProperty(PROPERTY_ADAPT_COLOR, "false");
 		}
 
 	@Override
 	public void addViewConfiguration(CompoundTableView view, Properties configuration) {
 		super.addViewConfiguration(view, configuration);
 		configuration.setProperty(PROPERTY_COLUMN, getTableModel().getColumnTitleNoAlias(mTableColumn));
+		VisualizationColor vc = getVisualizationColor(view);
+		if (mColorType == CompoundTableColorHandler.BACKGROUND && vc != null && !vc.isAdaptColor())
+			configuration.setProperty(PROPERTY_ADAPT_COLOR, "false");
 		}
 
 	@Override

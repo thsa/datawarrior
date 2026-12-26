@@ -27,28 +27,39 @@ import com.actelion.research.gui.hidpi.HiDPIHelper;
 import org.openmolecules.datawarrior.plugin.IConformerPanel;
 import org.openmolecules.fx.viewer3d.V3DMolecule;
 import org.openmolecules.fx.viewer3d.V3DScene;
+import org.openmolecules.render.MoleculeArchitect;
 
 import java.awt.*;
+import java.util.ArrayList;
 import java.util.List;
 
 public class PluginConformerPanel extends JFXMolViewerPanel implements IConformerPanel {
+	private final Frame mParentFrame;
+	private int mMoleculeMode;
+	private StereoMolecule mCachedCavity,mCachedWater;
+
 	public PluginConformerPanel(Frame owner, int mode) {
 		super(false, V3DScene.CONFORMER_EDIT_MODE);
+		mParentFrame = owner;
 		adaptToLookAndFeelChanges();
-//		setBackground(new java.awt.Color(24, 24, 96));
 		if (mode == MODE_LIGAND_AND_PROTEIN) {
-			setPreferredSize(new Dimension(HiDPIHelper.scale(320), HiDPIHelper.scale(240)));
+			setPreferredSize(new Dimension(HiDPIHelper.scale(480), HiDPIHelper.scale(360)));
 			setPopupMenuController(new EditableLargeMolMenuController(this));
+			mMoleculeMode = MODE_LIGAND_AND_PROTEIN;
 		}
 		else {
 			setPreferredSize(new Dimension(HiDPIHelper.scale(240), HiDPIHelper.scale(180)));
 			setPopupMenuController(new EditableSmallMolMenuController(owner, this));
+			mMoleculeMode = MODE_CONFORMER;
 		}
+		setSingleConformerColor("0x00FFFF");
+		setSingleConformerHydrogenMode(MoleculeArchitect.HYDROGEN_MODE_ALL);
+		setInteractionType(V3DScene.INTERACTION_TYPE_NONE);
 	}
 
 	@Override public String getStructure(int role, int format) {
 		V3DMolecule.MoleculeRole r = (role == ROLE_PROTEIN) ? V3DMolecule.MoleculeRole.MACROMOLECULE
-								   : (role == ROLE_LIGAND) ? V3DMolecule.MoleculeRole.LIGAND : null;
+								   : (role == ROLE_LIGAND || role == ROLE_CONFORMER) ? V3DMolecule.MoleculeRole.LIGAND : null;
 		StereoMolecule mol = getMergedMolecule(r);
 		if (mol == null)
 			return null;
@@ -78,8 +89,7 @@ public class PluginConformerPanel extends JFXMolViewerPanel implements IConforme
 		StereoMolecule mol = getStructureFromIDCode(idcode);
 		if (mol != null) {
 			new HydrogenAssembler(mol).addImplicitHydrogens();
-			addMolecule(mol, null, null);
-			optimizeView();
+			updateConformer(mol, null);
 		}
 	}
 
@@ -88,8 +98,7 @@ public class PluginConformerPanel extends JFXMolViewerPanel implements IConforme
 		StereoMolecule mol = (molfile == null) ? null : new MolfileParser().getCompactMolecule(molfile);
 		if (mol != null) {
 			new HydrogenAssembler(mol).addImplicitHydrogens();
-			addMolecule(mol, null, null);
-			optimizeView();
+			updateConformer(mol, null);
 		}
 	}
 
@@ -100,7 +109,30 @@ public class PluginConformerPanel extends JFXMolViewerPanel implements IConforme
 		if (cavity != null)
 			setProteinCavity(cavity, null, ligand, true, false);
 		if (ligand != null)
-			setOverlayMolecule(ligand, cavity == null);
+			updateConformer(ligand, null);
+	}
+
+	@Override
+	public void setMoleculeMode(int mode) {
+		if (mMoleculeMode != mode) {
+			mMoleculeMode = mode;
+			if (mode == MODE_LIGAND_AND_PROTEIN) {
+				if (mCachedCavity != null) {
+					ArrayList<StereoMolecule> ligandList = getMolecules(V3DMolecule.MoleculeRole.LIGAND);
+					StereoMolecule ligand = (ligandList == null || ligandList.isEmpty()) ? null : ligandList.getFirst();
+					setProteinCavity(mCachedCavity, mCachedWater, ligand, true, false);
+				}
+				setPopupMenuController(new EditableLargeMolMenuController(this));
+			}
+			else {
+				ArrayList<StereoMolecule> cavityList = getMolecules(V3DMolecule.MoleculeRole.MACROMOLECULE);
+				mCachedCavity = (cavityList == null || cavityList.isEmpty()) ? null : cavityList.getFirst();
+				ArrayList<StereoMolecule> waterList = getMolecules(V3DMolecule.MoleculeRole.SOLVENT);
+				mCachedWater = (waterList == null || waterList.isEmpty()) ? null : waterList.getFirst();
+				setProteinCavity(null, null, null, false, false);
+				setPopupMenuController(new EditableSmallMolMenuController(mParentFrame, this));
+			}
+		}
 	}
 
 	private StereoMolecule getStructureFromIDCode(String idcode) {

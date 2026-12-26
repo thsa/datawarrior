@@ -2,11 +2,11 @@
  * Copyright 2017 Idorsia Pharmaceuticals Ltd., Hegenheimermattweg 91, CH-4123 Allschwil, Switzerland
  *
  * This file is part of DataWarrior.
- * 
+ *
  * DataWarrior is free software: you can redistribute it and/or modify it under the terms of the
  * GNU General Public License as published by the Free Software Foundation, either version 3 of
  * the License, or (at your option) any later version.
- * 
+ *
  * DataWarrior is distributed in the hope that it will be useful, but WITHOUT ANY WARRANTY;
  * without even the implied warranty of MERCHANTABILITY or FITNESS FOR A PARTICULAR PURPOSE.
  * See the GNU General Public License for more details.
@@ -132,6 +132,11 @@ public class MultiLineCellRenderer extends JTextArea implements ColorizedCellRen
             if (mBackgroundColor != null && mBackgroundColor.getColorColumn() != JVisualization.cColumnUnassigned) {
             	CompoundRecord record = ((CompoundTableModel)table.getModel()).getRecord(row);
             	setBackground(mBackgroundColor.getColorForBackground(record));
+            	// an exact background color may be dark: then use white text, unless the text has its own color
+            	if (!mBackgroundColor.isAdaptColor() && getBackground() != null
+            	 && (mForegroundColor == null || mForegroundColor.getColorColumn() == JVisualization.cColumnUnassigned)
+            	 && ColorHelper.perceivedBrightness(getBackground()) < 0.55f)
+            		setForeground(Color.WHITE);
             	}
             else {
             	if (!LookAndFeelHelper.isQuaQua()) {	// simulate the quaqua table style "striped"
@@ -141,7 +146,14 @@ public class MultiLineCellRenderer extends JTextArea implements ColorizedCellRen
             	}
 			}
 
-	    setFont(new Font(Font.SANS_SERIF, Font.PLAIN, table.getFont().getSize()));
+	    int fontSize = table.getFont().getSize();
+	    if (table.getModel() instanceof CompoundTableModel) {
+		    CompoundTableModel tableModel = (CompoundTableModel)table.getModel();
+		    int column = tableModel.convertFromDisplayableColumnIndex(table.convertColumnIndexToModel(col));
+		    if (column != -1)
+			    fontSize = Math.max(6, Math.round(fontSize * getFontSizePercent(tableModel, column) / 100f));
+	    	}
+	    setFont(new Font(Font.SANS_SERIF, Font.PLAIN, fontSize));
 		if (hasFocus) {
 			setBorder( UIManager.getBorder("Table.focusCellHighlightBorder") );
 			if (table.isCellEditable(row, col)) {
@@ -274,6 +286,27 @@ public class MultiLineCellRenderer extends JTextArea implements ColorizedCellRen
 				}
 			return null;
 			}
+		}
+
+	public static final String cColumnPropertyFontSize = "fontSize";
+	public static final int[] FONT_SIZE_PERCENT = { 75, 90, 100, 110, 125, 150, 200 };
+
+	/**
+	 * @param tableModel
+	 * @param column total column index
+	 * @return the column's font size in percent of the table's font size; 100, if not defined
+	 */
+	public static int getFontSizePercent(CompoundTableModel tableModel, int column) {
+		String value = tableModel.getColumnProperty(column, cColumnPropertyFontSize);
+		if (value != null) {
+			try {
+				int percent = Integer.parseInt(value);
+				if (percent >= 25 && percent <= 400)
+					return percent;
+				}
+			catch (NumberFormatException nfe) {}
+			}
+		return 100;
 		}
 
 	public static class CellEntry {

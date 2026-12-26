@@ -169,6 +169,7 @@ public class DERuntimeProperties extends RuntimeProperties {
 	private static final String cColorMin = "colorMin";
 	private static final String cColorMax = "colorMax";
 	private static final String cColorThresholds = "colorThresholds";
+	private static final String cColorAdapt = "colorAdapt";
 	private static final String cColorListMode = "colorListMode";
 	private static final String cBackgroundColorColumn = "backgroundColorColumn";
 	private static final String cBackgroundColorCount = "backgroundColorCount";
@@ -1448,6 +1449,7 @@ public class DERuntimeProperties extends RuntimeProperties {
 					float[] thresholds = VisualizationColor.parseCustomThresholds(
 							getProperty(cColorThresholds+vColorName), mTableModel, column);
 
+					vColor.setAdaptColor(!"false".equals(getProperty(cColorAdapt+vColorName)));
 					vColor.setColor(column, colorList, colorListMode, thresholds);
 
 					value = getProperty(cColorMin + vColorName);
@@ -2201,6 +2203,8 @@ public class DERuntimeProperties extends RuntimeProperties {
 			String thresholds = vColor.getColorThresholdString();
 			if (thresholds != null)
 				setProperty(cColorThresholds+vColorName, thresholds);
+			if (!vColor.isAdaptColor())
+				setProperty(cColorAdapt+vColorName, "false");
 			}
 		}
 

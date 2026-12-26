@@ -2,11 +2,11 @@
  * Copyright 2017 Idorsia Pharmaceuticals Ltd., Hegenheimermattweg 91, CH-4123 Allschwil, Switzerland
  *
  * This file is part of DataWarrior.
- * 
+ *
  * DataWarrior is free software: you can redistribute it and/or modify it under the terms of the
  * GNU General Public License as published by the Free Software Foundation, either version 3 of
  * the License, or (at your option) any later version.
- * 
+ *
  * DataWarrior is distributed in the hope that it will be useful, but WITHOUT ANY WARRANTY;
  * without even the implied warranty of MERCHANTABILITY or FITNESS FOR A PARTICULAR PURPOSE.
  * See the GNU General Public License for more details.
@@ -49,10 +49,10 @@ public abstract class DETaskAbstractSetColor extends DETaskAbstractSetViewOption
 	private static final int DEFAULT_CATEGORY_COUNT = 12;
 
 	private MarkerColorPanel	mColorPanel;
-	private JComboBox           mComboBoxColorByColumn;
+	private JComboBox<String>   mComboBoxColorByColumn;
 	private JCheckBox			mCheckBoxByCategories;
 	private JTextField			mTextFieldMin,mTextFieldMax,mTextFieldThresholds;
-	private String				mDialogTitle;
+	private final String		mDialogTitle;
 	private float[]             mColorThresholds;
 
 	public DETaskAbstractSetColor(Frame owner,
@@ -88,16 +88,16 @@ public abstract class DETaskAbstractSetColor extends DETaskAbstractSetViewOption
 	@Override
 	public JComponent createViewOptionContent() {
 		int gap = HiDPIHelper.scale(8);
-		double size[][] = { {gap, TableLayout.PREFERRED, gap/2, TableLayout.PREFERRED, gap},
-							{gap, TableLayout.PREFERRED, gap/2, TableLayout.PREFERRED, gap,
-								TableLayout.PREFERRED, gap/2, TableLayout.PREFERRED, gap,
-								TableLayout.PREFERRED, gap/2, TableLayout.PREFERRED, gap,
-								TableLayout.PREFERRED, gap} };
+		double[][] size = { {gap, TableLayout.PREFERRED, gap>>1, TableLayout.PREFERRED, gap},  // row 3 is used by derived tasks
+							{gap, TableLayout.PREFERRED, gap>>1, TableLayout.PREFERRED, gap,
+								TableLayout.PREFERRED, gap>>1, TableLayout.PREFERRED, gap,
+								TableLayout.PREFERRED, gap>>1, TableLayout.PREFERRED, gap,
+								TableLayout.PREFERRED, gap} };  // row 13 may be used by derived tasks
 
 		JPanel p = new JPanel();
 		p.setLayout(new TableLayout(size));
 
-		mComboBoxColorByColumn = new JComboBox();
+		mComboBoxColorByColumn = new JComboBox<>();
 		p.add(new JLabel("Color by:"), "1,1");
 		p.add(mComboBoxColorByColumn, "3,1");
 

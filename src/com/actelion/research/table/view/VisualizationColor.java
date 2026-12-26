@@ -2,11 +2,11 @@
  * Copyright 2017 Idorsia Pharmaceuticals Ltd., Hegenheimermattweg 91, CH-4123 Allschwil, Switzerland
  *
  * This file is part of DataWarrior.
- * 
+ *
  * DataWarrior is free software: you can redistribute it and/or modify it under the terms of the
  * GNU General Public License as published by the Free Software Foundation, either version 3 of
  * the License, or (at your option) any later version.
- * 
+ *
  * DataWarrior is distributed in the hope that it will be useful, but WITHOUT ANY WARRANTY;
  * without even the implied warranty of MERCHANTABILITY or FITNESS FOR A PARTICULAR PURPOSE.
  * See the GNU General Public License for more details.
@@ -54,15 +54,16 @@ public class VisualizationColor implements CompoundTableListener,CompoundTableLi
 		new Color(188, 188, 188), new Color( 94, 107,  38), new Color(108, 255,   0),
 		new Color(255, 188, 151), new Color(212, 231,  50), new Color(166,   0,   0)	} ;
 
-	private static float[] sHSBBuffer = new float[3];
+	private static final float[] sHSBBuffer = new float[3];
 
-	private CompoundTableModel	mTableModel;
-	private VisualizationColorListener mColorListener;
+	private final CompoundTableModel mTableModel;
+	private final VisualizationColorListener mColorListener;
 	private Color[] mColorList;
 	private float	mColorMin,mColorMax;
 	private float[] mColorThresholds;
 	private int		mColorColumn,mColorListMode;
 	private TreeMap<String,Color> mCategoryColorMap;
+	private boolean mAdaptColor;
 
 	public static Color[] createColorWedge(Color c1, Color c2, int mode, Color[] colorList) {
 		int colorCount = (colorList == null) ? cWedgeColors : colorList.length;
@@ -85,9 +86,9 @@ public class VisualizationColor implements CompoundTableListener,CompoundTableLi
 		if ((mode == cColorListModeHSBShort)
 		  ^ (Math.abs(hsb1[0] - hsb2[0]) < 0.5)) {
 			if (hsb1[0] < hsb2[0])
-				hsb1[0] += 1.0;
+				hsb1[0] += 1.0f;
 			else
-				hsb2[0] += 1.0;
+				hsb2[0] += 1.0f;
 			}
 
 		for (int i=0; i<colorCount; i++)
@@ -120,10 +121,10 @@ public class VisualizationColor implements CompoundTableListener,CompoundTableLi
 		}
 
 	public static float[] parseCustomThresholds(String thresholdString, CompoundTableModel tableModel, int column) {
-		if (thresholdString == null || thresholdString.length() == 0)
+		if (thresholdString == null || thresholdString.isEmpty())
 			return null;
 
-		boolean isLogarithmic = (column == -1) ? false : tableModel.isLogarithmicViewMode(column);
+		boolean isLogarithmic = column != -1 && tableModel.isLogarithmicViewMode(column);
 		String[] values = thresholdString.split(",");
 		float[] thresholds = new float[values.length];
 		for (int i=0; i<values.length; i++) {
@@ -162,6 +163,7 @@ public class VisualizationColor implements CompoundTableListener,CompoundTableLi
 		mColorListMode = cColorListModeHSBLong;
 		mColorMin = Float.NaN;
 		mColorMax = Float.NaN;
+		mAdaptColor = true;
 		}
 
 	/**
@@ -179,7 +181,7 @@ public class VisualizationColor implements CompoundTableListener,CompoundTableLi
 			mColorList[i] = oldColorList[i];
 
 		mColorListMode = cColorListModeHSBLong;
-		
+
 		mCategoryColorMap = null;
 		mColorThresholds = null;
 
@@ -308,6 +310,8 @@ public class VisualizationColor implements CompoundTableListener,CompoundTableLi
 	 */
 	public Color getColorForBackground(CompoundRecord record, boolean forDarkSurrounding) {
 		Color c = getColor(record);
+		if (c != null && !mAdaptColor)
+			return c;
 		return c == null ? null : forDarkSurrounding ?
 				new Color(c.getRed()/3, c.getGreen()/3, c.getBlue()/3)
 				: new Color(c.getRed()/4+192, c.getGreen()/4+192, c.getBlue()/4+192);
@@ -355,6 +359,8 @@ public class VisualizationColor implements CompoundTableListener,CompoundTableLi
 	 */
 	public Color getColorForPrintBackground(CompoundRecord record) {
 		Color c = getColor(record);
+		if (c != null && !mAdaptColor)
+			return c;
 		return c == null ? null : new Color(c.getRed()/4+192, c.getGreen()/4+192, c.getBlue()/4+192);
 		}
 
@@ -622,6 +628,23 @@ public class VisualizationColor implements CompoundTableListener,CompoundTableLi
 		}
 
 	/**
+	 * @return true, if a color used as cell background is drawn as defined rather than as a pale version
+	 */
+	public boolean isAdaptColor() {
+		return mAdaptColor;
+		}
+
+	/**
+	 * By default, a color used as background, e.g. for table cells, is drawn as a pale version of
+	 * the defined color, which keeps black text readable. If set, the background is drawn as defined.
+	 * Does not cause a repaint.
+	 * @param b
+	 */
+	public void setAdaptColor(boolean b) {
+		mAdaptColor = b;
+		}
+
+	/**
 	 * If a minimum value was set to define the lower end of the color wedge,
 	 * then this value is returned.
 	 * @return NaN if no minimum value was set
@@ -645,7 +668,7 @@ public class VisualizationColor implements CompoundTableListener,CompoundTableLi
 		 && (mTableModel.isColumnTypeDouble(mColorColumn)
 		  || mTableModel.isDescriptorColumn(mColorColumn)))
 			return mColorMax;
-		
+
 		return Float.NaN;
 		}
 

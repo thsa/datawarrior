@@ -32,31 +32,33 @@ package org.openmolecules.datawarrior.plugin;
  * any Swing based containers.
  */
 public interface IConformerPanel {
-	public static final int MODE_CONFORMER = 0;
-	public static final int MODE_LIGAND_AND_PROTEIN = 1;
+	int MODE_CONFORMER = 0;
+	int MODE_LIGAND_AND_PROTEIN = 1;
 
-	public static final int FORMAT_IDCODE = 0;
-	public static final int FORMAT_MOLFILE_V2 = 1;
-	public static final int FORMAT_MOLFILE_V3 = 2;
+	int FORMAT_IDCODE = 0;
+	int FORMAT_MOLFILE_V2 = 1;
+	int FORMAT_MOLFILE_V3 = 2;
 
-	public static final int ROLE_CONFORMER = 0;
-	public static final int ROLE_LIGAND = 1;
-	public static final int ROLE_PROTEIN = 2;
+	int ROLE_CONFORMER = 0;	// equivalent with ROLE_LIGAND
+	int ROLE_LIGAND = 1;
+	int ROLE_PROTEIN = 2;
 
 	/**
 	 * @return drawn molecule/fragment as canonical idcode or as molfile V2 or V3.
 	 */
-	public String getStructure(int role, int format);
+	String getStructure(int role, int format);
 
 	/**
 	 * @return set the chemistry panel's molecule to the molecule defined by the given idcode.
 	 */
-	public void setConformerFromIDCode(String idcode);
+	void setConformerFromIDCode(String idcode);
 
 	/**
 	 * @return set the chemistry panel's molecule to the molecule defined by the given molfile.
 	 */
-	public void setConformerFromMolfile(String molfile);
+	void setConformerFromMolfile(String molfile);
 
-	public void setProteinCavity(String protein, String ligand);
+	void setProteinCavity(String protein, String ligand);
+
+	void setMoleculeMode(int role);
 }

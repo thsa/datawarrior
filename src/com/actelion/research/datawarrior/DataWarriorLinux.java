@@ -220,6 +220,15 @@ for (String arg:args) {
 				}
 			}
 
+		// On Linux with JRE27 (JRE21 is fine) there is a bug that causes wrong buffer size allocation in the WebView
+		// such that loading an URL resulted in displaying a blank page due to a java.nio.BufferOverflowException:
+		// at java.base/java.nio.HeapIntBuffer.put(HeapIntBuffer.java:242)
+		// at java.base/java.nio.IntBuffer.put(IntBuffer.java:1263)
+		// at javafx.graphics/com.sun.javafx.tk.quantum.EmbeddedScene.lambda$getPixels$0(EmbeddedScene.java:253)
+		// The follwing workaround fixes it.
+		if (System.getProperty("os.name").startsWith("Linux"))
+			System.setProperty("glass.gtk.uiScale", "1.0");
+
 		SwingUtilities.invokeLater(() -> {
 			try {
 				Thread.setDefaultUncaughtExceptionHandler((final Thread t, final Throwable e) ->

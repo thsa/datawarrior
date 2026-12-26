@@ -2,11 +2,11 @@
  * Copyright 2017 Idorsia Pharmaceuticals Ltd., Hegenheimermattweg 91, CH-4123 Allschwil, Switzerland
  *
  * This file is part of DataWarrior.
- * 
+ *
  * DataWarrior is free software: you can redistribute it and/or modify it under the terms of the
  * GNU General Public License as published by the Free Software Foundation, either version 3 of
  * the License, or (at your option) any later version.
- * 
+ *
  * DataWarrior is distributed in the hope that it will be useful, but WITHOUT ANY WARRANTY;
  * without even the implied warranty of MERCHANTABILITY or FITNESS FOR A PARTICULAR PURPOSE.
  * See the GNU General Public License for more details.
@@ -35,6 +35,7 @@ import javafx.scene.web.WebView;
 import javax.swing.*;
 import javax.swing.event.HyperlinkEvent;
 import javax.swing.event.HyperlinkListener;
+import javax.swing.text.DefaultCaret;
 import javax.swing.text.html.HTMLEditorKit;
 import java.awt.*;
 import java.awt.event.*;
@@ -170,9 +171,16 @@ public class DEHelpFrame extends JFrame implements HyperlinkListener {
 		textPanel.add(textArea, BorderLayout.CENTER);
 
 		// Use Swing JEditorPane for clickable content index
-		mIndexArea = new JEditorPane();
+		mIndexArea = new HighlightingEditorPane();
 		mIndexArea.setEditorKit(HiDPIHelper.getUIScaleFactor() == 1f ? new HTMLEditorKit() : new ScaledEditorKit());
 		mIndexArea.setEditable(false);
+		mIndexArea.setCaret(new DefaultCaret() {
+			@Override
+			public void focusGained(FocusEvent e) {
+				super.focusGained(e);
+				setVisible(false);
+			}
+		});
 		mIndexArea.addHyperlinkListener(this);
 		mIndexArea.setContentType("text/html");
 
@@ -194,7 +202,7 @@ public class DEHelpFrame extends JFrame implements HyperlinkListener {
 	  	Dimension minimumSize = new Dimension(HiDPIHelper.scale(100), HiDPIHelper.scale(50));
 		spIndexArea.setMinimumSize(minimumSize);
 		textArea.setMinimumSize(minimumSize);
-		
+
 		getContentPane().add(splitPane, BorderLayout.CENTER);
 		setDefaultCloseOperation(DO_NOTHING_ON_CLOSE);
 
@@ -242,7 +250,9 @@ public class DEHelpFrame extends JFrame implements HyperlinkListener {
 		if (!found)
 			setCurrentChapter(-1);
 
-		Platform.runLater(() ->	mEngine.load(url.toExternalForm()));
+		Platform.runLater(() -> {
+			mEngine.load(url.toExternalForm());
+			} );
 		}
 
 	@Override

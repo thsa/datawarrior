@@ -49,7 +49,7 @@ public class JFXMolViewerPanel extends JFXPanel {
 	private static final Color DEFAULT_WATER_MOL_COLOR = Color.ROYALBLUE;
 	private static final Color DEFAULT_REFMOL_COLOR = Color.INDIANRED;
 	private static final Color DEFAULT_OVERLAY_MOL_COLOR = Color.LIGHTGRAY;
-	private static final Color DEFAULT_SINGLE_CONF_COLOR = Color.GRAY.darker(); // for some reason, DARKGREY is lighter than GREY
+	private static final Color DEFAULT_SINGLE_CONF_COLOR = Color.GRAY.darker();
 	private static final int DEFAULT_CAVITY_CONSTRUCTION_MODE = MoleculeArchitect.CONSTRUCTION_MODE_WIRES;
 	private static final int DEFAULT_CAVITY_HYDROGEN_MODE = MoleculeArchitect.HYDROGEN_MODE_NONE;
 	private static final int DEFAULT_WATER_CONSTRUCTION_MODE = MoleculeArchitect.CONSTRUCTION_MODE_STICKS;
@@ -108,7 +108,7 @@ public class JFXMolViewerPanel extends JFXPanel {
 		mRefMolSurfaceTransparency = 0.1;
 		mSingleConformerConstructionMode = DEFAULT_LIGAND_CONSTRUCTION_MODE;
 		mSingleConformerHydrogenMode = DEFAULT_LIGAND_HYDROGEN_MODE;
-		mSingleConformerColor = null;
+		mSingleConformerColor = DEFAULT_SINGLE_CONF_COLOR;
 		mSingleConformerSurfaceMode = V3DMolecule.SURFACE_MODE_NONE;
 		mSingleConformerSurfaceColorMode = SurfaceMesh.SURFACE_COLOR_INHERIT;
 		mSingleConformerSurfaceColor = DEFAULT_SINGLE_CONF_COLOR;
@@ -1270,13 +1270,24 @@ public class JFXMolViewerPanel extends JFXPanel {
 	}
 
 	/**
+	 * Convenience method. Like updateConformers, but with just one conformer.
+	 * @param conformer
+	 * @param refConformer
+	 */
+	public void updateConformer(StereoMolecule conformer, StereoMolecule refConformer) {
+		StereoMolecule[] conformers = new StereoMolecule[1];
+		conformers[0] = conformer;
+		updateConformers(conformers, refConformer);
+	}
+
+	/**
 	 * Removes all molecules except the cavity and overlay molecules, if they exist.
 	 * A cavity, natural ligand or PheSA query conformer, which need to be shown statically,
 	 * are not touched by this update, if they are defined with setProteinCavity() or setOverlayMolecule().
 	 * Then, adds the passed conformer(s) or docked ligand.
 	 * Then, optionally adds the reference conformer.
 	 * Unless there is a protein cavity or an overlay molecule, it finally optimizes the view.
-	 * If you use this call potentially many times in e.g. to update the detail view content upon mose movement,
+	 * If you use this call potentially many times in e.g. to update the detail view content upon mouse movement,
 	 * then you should call increaseUpdateID() first to allow skipping outdated cued update threads!
 	 * @param conformers   multiple or one conformer, which may also be a ligand structure
 	 * @param refConformer optional second conformer or ligand structure for comparison (not the natural ligand or PheSA query)

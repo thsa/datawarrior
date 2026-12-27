@@ -353,7 +353,7 @@ public class DETaskSelectDiverse extends ConfigurableTask implements ActionListe
 				}
 
 			if (indexList.size() == 0) {
-				showErrorMessage("Descriptor column does not contains descriptors.");
+				showErrorMessage("Descriptor column does not contain descriptors.");
 				}
 			else {
 				long[][] featureList = new long[indexList.size()][];

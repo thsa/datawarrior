@@ -41,15 +41,28 @@ public class MultiLineCellRenderer extends JTextArea implements ColorizedCellRen
     @Serial
     private static final long serialVersionUID = 0x20070312;
 
-	private TreeMap<Integer,ArrayList<CellEntry>> mRowEntryMap;
+	public final static int DEFAULT_ALIGNMENT = 0;
+	public final static int LEFT_ALIGNMENT = 1;
+	public final static int CENTER_ALIGNMENT = 2;
+	public final static int RIGHT_ALIGNMENT = 3;
+	private final static int[] ALIGNMENT_VALUE = { -1, SwingConstants.LEFT, SwingConstants.CENTER, SwingConstants.RIGHT };
+
+	private final TreeMap<Integer,ArrayList<CellEntry>> mRowEntryMap;
     private boolean mAlternateBackground;
 	private LookupURLBuilder mLookupURLBuilder;
     private VisualizationColor mForegroundColor,mBackgroundColor;
-    private int mMouseX,mMouseY,mMouseRow;
+    private int mMouseX,mMouseY,mMouseRow,mAlignment;
 
-	public int URL_NO = 0;
-	public int URL_MAYBE = 1;
-	public int URL_YES = 2;
+	/**
+	 * @param tableModel
+	 * @param column total column index
+	 * @return the alignment used, if the column has no text alignment property:
+	 * RIGHT for numerical columns (not dates), which lines up the digits, LEFT otherwise
+	 */
+	private int resolveToSwingAligment(CompoundTableModel tableModel, int column) {
+		return (mAlignment != DEFAULT_ALIGNMENT) ? ALIGNMENT_VALUE[mAlignment]
+			: (tableModel.isColumnTypeDouble(column) && !tableModel.isColumnTypeDate(column) ? SwingConstants.RIGHT : SwingConstants.LEFT);
+		}
 
     public MultiLineCellRenderer() {
 		setLineWrap(true);
@@ -58,6 +71,15 @@ public class MultiLineCellRenderer extends JTextArea implements ColorizedCellRen
 	    mMouseX = 10000;
 	    mMouseY = 10000;
 		mRowEntryMap = new TreeMap<>();
+		mAlignment = DEFAULT_ALIGNMENT;
+		}
+
+	public int getTextAlignment() {
+		return mAlignment;
+		}
+
+	public void setTextAlignment(int alignment) {
+		mAlignment = alignment;
 		}
 
 	public void setAlternateRowBackground(boolean b) {
@@ -170,7 +192,25 @@ public class MultiLineCellRenderer extends JTextArea implements ColorizedCellRen
 			}
 		catch (Exception e) {
 			setText("Unicode Error!!!");
-			}    // some unicode chars create exceptions with setText() and then with paintComponent()
+			}    // some Unicode chars create exceptions with setText() and then with paintComponent()
+
+		if (!hasFocus && table.getModel() instanceof CompoundTableModel) {
+			CompoundTableModel tableModel = (CompoundTableModel)table.getModel();
+			int column = tableModel.convertFromDisplayableColumnIndex(table.convertColumnIndexToModel(col));
+			int alignment = (column == -1) ? SwingConstants.LEFT : resolveToSwingAligment(tableModel, column);
+			if (alignment != SwingConstants.LEFT) {
+				// A JTextArea has no horizontal alignment. Thus, we shift the text by widening the left inset.
+				// The widest line counts, i.e. multiple lines are aligned as a block. Some spare pixels
+				// prevent the text from being wrapped because of the narrower text area.
+				FontMetrics metrics = getFontMetrics(getFont());
+				int textWidth = 0;
+				for (String line:getText().split("\n", -1))
+					textWidth = Math.max(textWidth, metrics.stringWidth(line));
+				int free = table.getColumnModel().getColumn(col).getWidth() - textWidth - 8;
+				if (free > 0)
+					setBorder(new EmptyBorder(1, 2 + ((alignment == SwingConstants.RIGHT) ? free : free / 2), 1, 2));
+				}
+			}
 
 	    if (mLookupURLBuilder != null && value != null) {
 			int column = ((CompoundTableModel)table.getModel()).convertFromDisplayableColumnIndex(table.convertColumnIndexToModel(col));

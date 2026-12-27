@@ -597,12 +597,12 @@ public class DETable extends JTableWithRowNumbers implements ActionListener,Comp
 	private void createTopLeftButtons() {
 		JPanel bp = new JPanel();
 		bp.setBackground(UIManager.getColor("TableHeader.background"));
-		double[][] size = {{TableLayout.PREFERRED, TableLayout.FILL, TableLayout.PREFERRED},{TableLayout.FILL}};
+		double[][] size = {{TableLayout.FILL, TableLayout.PREFERRED, TableLayout.PREFERRED, TableLayout.FILL},{TableLayout.FILL}};
 		bp.setLayout(new TableLayout(size));
 
 		mJumpButton = new HiDPIIconButton("jumpTo.png", "Jump to reference row", "jump");
 		mJumpButton.addActionListener(this);
-		bp.add(mJumpButton, "0,0");
+		bp.add(mJumpButton, "1,0");
 
 		mExpandButton = new HiDPIIconButton("expand.png", "Expand all columns", "expand");
 		mExpandButton.addActionListener(this);
@@ -1223,6 +1223,25 @@ public class DETable extends JTableWithRowNumbers implements ActionListener,Comp
 
 		DEHiddenColumn hiddenColumnSpec = mHiddenColumnMap.get(((CompoundTableModel)getModel()).getColumnTitleNoAlias(column));
 		return (hiddenColumnSpec == null) ? 80 : (int)(hiddenColumnSpec.columnWidth / HiDPIHelper.getUIScaleFactor());
+		}
+
+	/**
+	 * @param column total column index of visible or hidden column
+	 * @param width column width in pixel independent of UI scaling
+	 */
+	public void setColumnWidth(int column, int width) {
+		int scaledWidth = (int)(width * HiDPIHelper.getUIScaleFactor());
+		int viewColumn = convertTotalColumnIndexToView(column);
+		if (viewColumn != -1) {
+			TableColumn tc = getColumnModel().getColumn(viewColumn);
+			tc.setPreferredWidth(scaledWidth);
+			tc.setWidth(scaledWidth);
+			}
+		else {
+			DEHiddenColumn hiddenColumnSpec = mHiddenColumnMap.get(((CompoundTableModel)getModel()).getColumnTitleNoAlias(column));
+			if (hiddenColumnSpec != null)
+				hiddenColumnSpec.columnWidth = scaledWidth;
+			}
 		}
 
 	/**

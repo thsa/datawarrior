@@ -22,6 +22,7 @@ import com.actelion.research.calc.CorrelationCalculator;
 import com.actelion.research.chem.descriptor.DescriptorConstants;
 import com.actelion.research.datawarrior.fx.JFXMolViewerPanel;
 import com.actelion.research.datawarrior.task.DEMacroRecorder;
+import com.actelion.research.datawarrior.task.table.DETaskSetTextAlignment;
 import com.actelion.research.datawarrior.task.view.DETaskSetStructureDisplayMode;
 import com.actelion.research.gui.JMultiPanelView;
 import com.actelion.research.gui.JPruningBar;
@@ -29,6 +30,7 @@ import com.actelion.research.gui.form.AbstractFormObject;
 import com.actelion.research.gui.hidpi.HiDPIHelper;
 import com.actelion.research.table.CompoundTableColorHandler;
 import com.actelion.research.table.MarkerLabelDisplayer;
+import com.actelion.research.table.MultiLineCellRenderer;
 import com.actelion.research.table.RuntimeProperties;
 import com.actelion.research.table.filter.JFilterPanel;
 import com.actelion.research.table.model.CompoundTableListHandler;
@@ -121,6 +123,7 @@ public class DERuntimeProperties extends RuntimeProperties {
 	private static final String cTableHeaderLines = "headerLines";
 	private static final String cTableColumnWidth = "columnWidth";
 	private static final String cTableColumnWrapping = "columnWrapping";
+	private static final String cTableColumnAlignment = "columnAlignment";
 	private static final String cTableColumnVisibility = "columnVisibility";
 	private static final String cTableColumnOrder = "columnOrder";
 	private static final String cTableColumnFilter = "columnFilter";
@@ -678,6 +681,9 @@ public class DERuntimeProperties extends RuntimeProperties {
 				if (value != null)
 					applyViewColorProperties(cTableBackground+viewName+mTableModel.getColumnTitleNoAlias(column),
 							((DETableView)view).getColorHandler().getVisualizationColor(column, CompoundTableColorHandler.BACKGROUND));
+				int alignment = decodeProperty(cTableColumnAlignment+viewName+"_"+mTableModel.getColumnTitleNoAlias(column), DETaskSetTextAlignment.ALIGNMENT_CODE);
+				if (alignment != -1)
+					((DETableView)view).setTextAlignment(column, alignment);
 				}
 			value = getProperty(cTableColumnOrder+viewName);
 			if (value != null)
@@ -1574,6 +1580,9 @@ public class DERuntimeProperties extends RuntimeProperties {
 						if (((DETableView)view).getColorHandler().hasColorAssigned(column, CompoundTableColorHandler.BACKGROUND))
 							learnViewColorProperties(cTableBackground+viewName+mTableModel.getColumnTitleNoAlias(column),
 									((DETableView)view).getColorHandler().getVisualizationColor(column, CompoundTableColorHandler.BACKGROUND));
+						int alignment = ((DETableView)view).getTextAlignment(column);
+						if (alignment != MultiLineCellRenderer.DEFAULT_ALIGNMENT)
+							setProperty(cTableColumnAlignment+viewName+"_"+mTableModel.getColumnTitleNoAlias(column), DETaskSetTextAlignment.ALIGNMENT_CODE[alignment]);
 						}
 
 					String order = table.getColumnOrderString();

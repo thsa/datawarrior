@@ -243,7 +243,8 @@ public abstract class AbstractTask implements ProgressController {
 		}
 
 	/**
-	 * Shows a custom dialog to let the user define or update a given configuration.
+	 * Unless getPredefinedConfiguration() returns a configuration, this method
+	 * shows a custom dialog to let the user define or update a given configuration.
 	 * The dialog contains the configuration panel returned by createDialogContent()
 	 * plus OK, Cancel and Help buttons. The mStatusOK flag is set depending on whether the
 	 * user selects Cancel or OK.
@@ -665,6 +666,7 @@ public abstract class AbstractTask implements ProgressController {
 	 * Interactively let the user configure the task and run it.
 	 * This method must be called from the EventDispatchThread.
 	 * Non-configurable tasks are executed without showing a dialog.
+	 * Tasks with a predefined configuration also don't show a dialog and just return that configuration.
 	 * If configuring the task is not possible a message is shown.
 	 * In this case or if the user selects <Cancel> no task is performed.
 	 * If the user clicks OK and the configuration is invalid, a message is

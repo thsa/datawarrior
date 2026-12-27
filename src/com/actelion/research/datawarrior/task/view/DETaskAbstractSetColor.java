@@ -237,14 +237,14 @@ public abstract class DETaskAbstractSetColor extends DETaskAbstractSetViewOption
 
 		if (mColorThresholds != null) {
 			// if custom threshold are valid, then refuse any range setting
-			mTextFieldMin.setBackground(mTextFieldMin.getText().length() != 0 ? Color.red : UIManager.getColor("TextArea.background"));
-			mTextFieldMax.setBackground(mTextFieldMax.getText().length() != 0 ? Color.red : UIManager.getColor("TextArea.background"));
+			mTextFieldMin.setBackground(!mTextFieldMin.getText().isEmpty() ? Color.red : UIManager.getColor("TextArea.background"));
+			mTextFieldMax.setBackground(!mTextFieldMax.getText().isEmpty() ? Color.red : UIManager.getColor("TextArea.background"));
 			}
 		else {
 			int column = getTableModel().findColumn((String) mComboBoxColorByColumn.getSelectedItem());
 			boolean isLogarithmic = (column == -1) ? false : getTableModel().isLogarithmicViewMode(column);
 			try {
-				if (mTextFieldMin.getText().length() != 0)
+				if (!mTextFieldMin.getText().isEmpty())
 					min = Float.parseFloat(mTextFieldMin.getText());
 				mTextFieldMin.setBackground(UIManager.getColor("TextArea.background"));
 				}
@@ -252,7 +252,7 @@ public abstract class DETaskAbstractSetColor extends DETaskAbstractSetViewOption
 				mTextFieldMin.setBackground(Color.red);
 				}
 			try {
-				if (mTextFieldMax.getText().length() != 0)
+				if (!mTextFieldMax.getText().isEmpty())
 					max = Float.parseFloat(mTextFieldMax.getText());
 				mTextFieldMax.setBackground(UIManager.getColor("TextArea.background"));
 				}
@@ -281,7 +281,7 @@ public abstract class DETaskAbstractSetColor extends DETaskAbstractSetViewOption
 
 	private boolean validateCustomThresholds() {
 		float[] thresholds = null;
-		if (mTextFieldThresholds.getText().length() == 0) {
+		if (mTextFieldThresholds.getText().isEmpty()) {
 			mTextFieldThresholds.setBackground(UIManager.getColor("TextArea.background"));
 			}
 		else {
@@ -347,10 +347,10 @@ public abstract class DETaskAbstractSetColor extends DETaskAbstractSetViewOption
 		if (mode == VisualizationColor.cColorListModeCategories && !getTableModel().isColumnTypeCategory(column))
 			mode = VisualizationColor.cColorListModeHSBLong;
 		String thresholds = configuration.getProperty(PROPERTY_THRESHOLDS, "");
-		mCheckBoxByCategories.setSelected(mode == VisualizationColor.cColorListModeCategories && thresholds.length() == 0);
+		mCheckBoxByCategories.setSelected(mode == VisualizationColor.cColorListModeCategories && thresholds.isEmpty());
 
 		Color[] colorList = decodeColorList(configuration, mode);
-		int categoryCount = (thresholds.length() != 0) ? thresholds.split(",").length+1
+		int categoryCount = (!thresholds.isEmpty()) ? thresholds.split(",").length+1
 			: (mode == VisualizationColor.cColorListModeCategories) ? getTableModel().getCategoryCount(column) : -1;
 		mColorPanel.setColor(colorList, mode, categoryCount);
 
@@ -365,11 +365,11 @@ public abstract class DETaskAbstractSetColor extends DETaskAbstractSetViewOption
 		configuration.setProperty(PROPERTY_COLOR_BY, getTableModel().getColumnTitleNoAlias((String) mComboBoxColorByColumn.getSelectedItem()));
 		configuration.setProperty(PROPERTY_MODE, VisualizationColor.COLOR_LIST_MODE_CODE[mColorPanel.getColorListMode()]);
 		configuration.setProperty(PROPERTY_COLOR_LIST, encodeColorList(mColorPanel.getColorList(), mColorPanel.getColorListMode()));
-		if (mTextFieldMin.isEnabled() && mTextFieldMin.getText().length() != 0)
+		if (mTextFieldMin.isEnabled() && !mTextFieldMin.getText().isEmpty())
 			try { configuration.setProperty(PROPERTY_MINIMUM, ""+Float.parseFloat(mTextFieldMin.getText())); } catch (NumberFormatException nfe) {}
-		if (mTextFieldMax.isEnabled() && mTextFieldMax.getText().length() != 0)
+		if (mTextFieldMax.isEnabled() && !mTextFieldMax.getText().isEmpty())
 			try { configuration.setProperty(PROPERTY_MAXIMUM, ""+Float.parseFloat(mTextFieldMax.getText())); } catch (NumberFormatException nfe) {}
-		if (mTextFieldThresholds.isEnabled() && mTextFieldThresholds.getText().length() != 0 && mColorThresholds != null)
+		if (mTextFieldThresholds.isEnabled() && !mTextFieldThresholds.getText().isEmpty() && mColorThresholds != null)
 			configuration.setProperty(PROPERTY_THRESHOLDS, mTextFieldThresholds.getText());
 		}
 
@@ -395,16 +395,16 @@ public abstract class DETaskAbstractSetColor extends DETaskAbstractSetViewOption
 		StringBuilder sb = new StringBuilder(""+colorList[0].getRGB());
 		if (colorListMode == VisualizationColor.cColorListModeCategories)
 			for (int i=1; i<colorList.length; i++)
-				sb.append(COLOR_DELIMITER+colorList[i].getRGB());
+				sb.append(COLOR_DELIMITER).append(colorList[i].getRGB());
 		else
-			sb.append(COLOR_DELIMITER+colorList[colorList.length-1].getRGB());
+			sb.append(COLOR_DELIMITER).append(colorList[colorList.length - 1].getRGB());
 
 		return sb.toString();
 		}
 
 	private Color[] decodeColorList(Properties configuration, int colorListMode) {
 		String colorListString = configuration.getProperty(PROPERTY_COLOR_LIST, "");
-		if (colorListString.length() == 0)
+		if (colorListString.isEmpty())
 			return null;
 		String[] color = colorListString.split(COLOR_DELIMITER);
 		Color[] colorList = new Color[color.length];
@@ -428,7 +428,7 @@ public abstract class DETaskAbstractSetColor extends DETaskAbstractSetViewOption
 			if (VisualizationColor.COLOR_LIST_MODE_CODE[VisualizationColor.cColorListModeCategories].equals(mode)) {
 				if (!CompoundTableListHandler.isListColumn(column)
 				 && !view.getTableModel().isColumnTypeCategory(column)
-				 && configuration.getProperty(PROPERTY_THRESHOLDS, "").length() == 0) {
+				 && configuration.getProperty(PROPERTY_THRESHOLDS, "").isEmpty()) {
 					showErrorMessage("Column '"+columnName+"' does not contain categories.");
 					return false;
 					}
@@ -461,7 +461,7 @@ public abstract class DETaskAbstractSetColor extends DETaskAbstractSetViewOption
 
 			float[] threshold = null;
 			String value = configuration.getProperty(PROPERTY_THRESHOLDS, "");
-			if (value.length() != 0) {
+			if (!value.isEmpty()) {
 				String[] thresholds = value.split(",");
 				threshold = new float[thresholds.length];
 				try {

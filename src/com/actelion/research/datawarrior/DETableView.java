@@ -255,14 +255,34 @@ public class DETableView extends JScrollPane
 		return true;
 		}
 
+	public int getTextAlignment(int column) {
+		int modelColumn = mTable.convertTotalColumnIndexToView(column);
+		if (modelColumn == -1)
+			return MultiLineCellRenderer.DEFAULT_ALIGNMENT;
+		TableCellRenderer renderer = mTable.getColumnModel().getColumn(modelColumn).getCellRenderer();
+		return renderer instanceof MultiLineCellRenderer ?
+				((MultiLineCellRenderer)renderer).getTextAlignment() : MultiLineCellRenderer.DEFAULT_ALIGNMENT;
+		}
+
+	public void setTextAlignment(int column, int alignment) {
+		int viewColumn = mTable.convertTotalColumnIndexToView(column);
+		if (viewColumn != -1) {
+			TableCellRenderer renderer = mTable.getColumnModel().getColumn(viewColumn).getCellRenderer();
+			if (renderer instanceof MultiLineCellRenderer) {
+				((MultiLineCellRenderer)renderer).setTextAlignment(alignment);
+				mTable.repaint();
+				}
+			}
+		}
+
 	public boolean getTextWrapping(int column) {
 		int modelColumn = mTable.convertTotalColumnIndexToView(column);
 		if (modelColumn == -1)
 			return false;
 		TableCellRenderer renderer = mTable.getColumnModel().getColumn(modelColumn).getCellRenderer();
 		return renderer instanceof MultiLineCellRenderer
-			&& ((MultiLineCellRenderer)renderer).getLineWrap();
-		}
+				&& ((MultiLineCellRenderer)renderer).getLineWrap();
+	}
 
 	public void setTextWrapping(int column, boolean wrap) {
 		int viewColumn = mTable.convertTotalColumnIndexToView(column);
@@ -271,8 +291,13 @@ public class DETableView extends JScrollPane
 			if (renderer instanceof MultiLineCellRenderer) {
 				((MultiLineCellRenderer)renderer).setLineWrap(wrap);
 				mTable.repaint();
-				}
 			}
+		}
+	}
+
+	public boolean isColumnSelected(int column) {
+		int visColumn = mTable.convertTotalColumnIndexToView(column);
+		return (visColumn != -1 && mTable.isColumnSelected(visColumn));
 		}
 
 	public boolean isColumnVisible(int column) {
@@ -511,7 +536,7 @@ class WrappingHeaderCellRenderer implements TableCellRenderer {
 			while (dots < title.length() && metrics.stringWidth(title.substring(start, dots+1))<=width)
 				dots++;
 			}
-		StringBuilder sb = new StringBuilder("<html>");
+		StringBuilder sb = new StringBuilder("<html><center>");	// centers every line, not only the block
 		start = 0;
 		for (int b:brk) {
 			if (start < title.length()) {

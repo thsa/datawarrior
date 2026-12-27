@@ -38,6 +38,7 @@ import java.awt.*;
 import java.awt.datatransfer.StringSelection;
 import java.awt.event.ActionEvent;
 import java.awt.event.ActionListener;
+import java.util.ArrayList;
 import java.util.Properties;
 
 public class DETablePopupMenu extends JPopupMenu implements ActionListener {
@@ -71,7 +72,12 @@ public class DETablePopupMenu extends JPopupMenu implements ActionListener {
 	private static final String SET_REACTION_COLOR = "Set Structure Color...";
     private static final String SET_TEXT_COLOR = "Set Text Color...";
     private static final String SET_BACKGROUND_COLOR = "Set Background Color...";
-    private static final String WRAP_TEXT = "Wrap Text";
+	private static final String WRAP_TEXT_THIS_COLUMN = "wrapCol:";
+	private static final String WRAP_TEXT_VISIBLE = "wrapVis:";
+	private static final String WRAP_TEXT_SELECTED = "wrapSel:";
+	private static final String ALIGN_TEXT_THIS_COLUMN = "alignCol:";
+	private static final String ALIGN_TEXT_VISIBLE = "alignVis:";
+	private static final String ALIGN_TEXT_SELECTED = "alignSel:";
     private static final String HIDE = "Hide '";
 	private static final String HIDE_SELECTED = "Hide Selected Columns";
 	private static final String SHOW_ALL = "Show All Columns";
@@ -80,6 +86,11 @@ public class DETablePopupMenu extends JPopupMenu implements ActionListener {
 	private static final String DELETE_SELECTED = "Delete Selected Columns";
 	private static final String DELETE_HIDDEN = "Delete Hidden Columns";
 	private static final String DUPLICATE = "Duplicate '";
+	private static final String COPY_FORMAT = "Copy Column Format";
+	private static final String PASTE_FORMAT_THIS_COLUMN = "formatCol:";
+	private static final String PASTE_FORMAT_VISIBLE = "formatVis:";
+	private static final String PASTE_FORMAT_SELECTED = "formatSel:";
+
 	private static final String COPY_TITLE = "Copy Title '";
 	private static final String COPY_SELECTED_TITLES = "Copy Selected Titles";
 	private static final String TYPE = "type:";
@@ -234,7 +245,24 @@ public class DETablePopupMenu extends JPopupMenu implements ActionListener {
 
 		if (mTableModel.getColumnSpecialType(column) == null) {
             addSeparator();
-            addCheckBoxMenuItem(WRAP_TEXT, mTableView.getTextWrapping(column));
+			boolean hasSelectedTextColumns = (getVisibleTextColumns(true).length != 0);
+			boolean hasVisibleTextColumns = (getVisibleTextColumns(false).length != 0);
+			JMenu wrapMenu = new JMenu("Wrap Text Of");
+			wrapMenu.add(buildWrapTextItem("'"+mTableModel.getColumnTitle(mColumn)+"'", WRAP_TEXT_THIS_COLUMN, mTableView.getTextWrapping(column)));
+			if (hasSelectedTextColumns)
+				wrapMenu.add(buildWrapTextItem("Selected Columns", WRAP_TEXT_SELECTED, areAllTextColumnsWrapped(true)));
+			if (hasVisibleTextColumns)
+				wrapMenu.add(buildWrapTextItem("Visible Columns", WRAP_TEXT_VISIBLE, areAllTextColumnsWrapped(false)));
+			add(wrapMenu);
+
+			JMenu alignMenu = new JMenu("Align Text Of");
+			alignMenu.add(buildAlignmentMenu("'"+mTableModel.getColumnTitle(mColumn)+"'", ALIGN_TEXT_THIS_COLUMN, mTableView.getTextAlignment(column)));
+			if (hasSelectedTextColumns)
+				alignMenu.add(buildAlignmentMenu("Selected Columns", ALIGN_TEXT_SELECTED, getCommonTextAlignment(getVisibleTextColumns(true))));
+			if (hasVisibleTextColumns)
+				alignMenu.add(buildAlignmentMenu("Visible Columns", ALIGN_TEXT_VISIBLE, getCommonTextAlignment(getVisibleTextColumns(false))));
+			add(alignMenu);
+
 			if (qualifiesAsLinkColumn(column))
 				addCheckBoxMenuItem(SHOW_AS_LINK, isLinkColumn(column));
 		    }
@@ -271,6 +299,16 @@ public class DETablePopupMenu extends JPopupMenu implements ActionListener {
 
 		addSeparator();
 		addItem(DUPLICATE+mTableModel.getColumnTitle(column)+"'");
+		addItem(COPY_FORMAT);
+		if (DEColumnFormat.hasCopy()) {
+			JMenu pasteFormatMenu = new JMenu("Paste Column Format To");
+			addItem(pasteFormatMenu, "'"+mTableModel.getColumnTitle(mColumn)+"'", PASTE_FORMAT_THIS_COLUMN);
+			int[] selectedColumn = mTableView.getSelectedColumns();
+			if (selectedColumn != null && selectedColumn.length > 1)
+				addItem(pasteFormatMenu, "Selected Columns", PASTE_FORMAT_SELECTED);
+			addItem(pasteFormatMenu, "Visible Columns", PASTE_FORMAT_VISIBLE);
+			add(pasteFormatMenu);
+			}
 
 		int[] hiddenColumn = mTableView.createHiddenColumnList();
 
@@ -325,6 +363,36 @@ public class DETablePopupMenu extends JPopupMenu implements ActionListener {
 		zoomReset.addActionListener(e -> zoomTable.zoom(1.0 / zoomTable.getZoom()));
 		zoomMenu.add(zoomReset);
 		add(zoomMenu);
+		}
+
+	private JCheckBoxMenuItem buildWrapTextItem(String name, String prefix, boolean isSelected) {
+		JCheckBoxMenuItem item = new JCheckBoxMenuItem(name, isSelected);
+		item.setActionCommand(prefix);
+		item.addActionListener(this);
+		return item;
+		}
+
+	private JMenu buildAlignmentMenu(String name, String prefix, int selectedAlignment) {
+		JMenu menu = new JMenu(name);
+		for (int i=0; i<DETaskSetTextAlignment.ALIGNMENT_CODE.length; i++) {
+			JRadioButtonMenuItem item = new JRadioButtonMenuItem(DETaskSetTextAlignment.ALIGNMENT_CODE[i],i == selectedAlignment);
+			item.setActionCommand(prefix+i);
+			item.addActionListener(this);
+			menu.add(item);
+			}
+		return menu;
+		}
+
+	private int getCommonTextAlignment(int[] column) {
+		if (column.length == 0)
+			return -1;
+
+		int alignment = mTableView.getTextAlignment(column[0]);
+		for (int i=1; i<column.length; i++)
+			if (alignment != mTableView.getTextAlignment(column[i]))
+				return -1;
+
+		return alignment;
 		}
 
 	/**
@@ -556,9 +624,27 @@ public class DETablePopupMenu extends JPopupMenu implements ActionListener {
         else if (e.getActionCommand().equals(SET_BACKGROUND_COLOR)) {
         	new DETaskSetTextBackgroundColor(mParentFrame, mParentPane.getMainPane(), mTableView, mColumn).defineAndRun();
         	}
-        else if (e.getActionCommand().equals(WRAP_TEXT)) {
+        else if (e.getActionCommand().equals(WRAP_TEXT_THIS_COLUMN)) {
 			new DETaskSetTextWrapping(mParentFrame, mTableView, convertToList(mColumn), !mTableView.getTextWrapping(mColumn)).defineAndRun();
             }
+		else if (e.getActionCommand().equals(WRAP_TEXT_SELECTED)) {
+			new DETaskSetTextWrapping(mParentFrame, mTableView, getVisibleTextColumns(true), areAllTextColumnsWrapped(true)).defineAndRun();
+			}
+		else if (e.getActionCommand().equals(WRAP_TEXT_VISIBLE)) {
+			new DETaskSetTextWrapping(mParentFrame, mTableView, getVisibleTextColumns(false), areAllTextColumnsWrapped(false)).defineAndRun();
+			}
+		else if (e.getActionCommand().startsWith(ALIGN_TEXT_THIS_COLUMN)) {
+			int alignment = Integer.parseInt(e.getActionCommand().substring(ALIGN_TEXT_THIS_COLUMN.length()));
+			new DETaskSetTextAlignment(mParentFrame, mTableView, convertToList(mColumn), alignment).defineAndRun();
+			}
+		else if (e.getActionCommand().startsWith(ALIGN_TEXT_SELECTED)) {
+			int alignment = Integer.parseInt(e.getActionCommand().substring(ALIGN_TEXT_SELECTED.length()));
+			new DETaskSetTextAlignment(mParentFrame, mTableView, getVisibleTextColumns(true), alignment).defineAndRun();
+		}
+		else if (e.getActionCommand().startsWith(ALIGN_TEXT_VISIBLE)) {
+			int alignment = Integer.parseInt(e.getActionCommand().substring(ALIGN_TEXT_VISIBLE.length()));
+			new DETaskSetTextAlignment(mParentFrame, mTableView, getVisibleTextColumns(false), alignment).defineAndRun();
+		}
         else if (e.getActionCommand().startsWith(HIDE)) {
             new DETaskHideTableColumns(mParentFrame, mTableView, mTableModel, convertToList(mColumn)).defineAndRun();
             }
@@ -578,6 +664,18 @@ public class DETablePopupMenu extends JPopupMenu implements ActionListener {
             }
 		else if (e.getActionCommand().startsWith(DUPLICATE)) {
 			new DETaskDuplicateColumn(mParentFrame, mTableModel, mColumn).defineAndRun();
+			}
+		else if (e.getActionCommand().equals(COPY_FORMAT)) {
+			DEColumnFormat.copy(mParentPane.getMainPane(), mTableView, mColumn);
+			}
+		else if (e.getActionCommand().startsWith(PASTE_FORMAT_THIS_COLUMN)) {
+			DEColumnFormat.paste(mParentFrame, mParentPane.getMainPane(), mTableView, convertToList(mColumn));
+			}
+		else if (e.getActionCommand().equals(PASTE_FORMAT_SELECTED)) {
+			DEColumnFormat.paste(mParentFrame, mParentPane.getMainPane(), mTableView, mTableView.getSelectedColumns());
+			}
+		else if (e.getActionCommand().equals(PASTE_FORMAT_VISIBLE)) {
+			DEColumnFormat.paste(mParentFrame, mParentPane.getMainPane(), mTableView, getVisibleColumns());
 			}
 		else if (e.getActionCommand().startsWith(COPY_TITLE)) {
 			copyColumnTitles(convertToList(mColumn));
@@ -638,6 +736,33 @@ public class DETablePopupMenu extends JPopupMenu implements ActionListener {
     	int[] columnList = new int[1];
     	columnList[0] = column;
 		return columnList;
+		}
+
+	private int[] getVisibleColumns() {
+		int[] column = new int[mTableView.getTable().getColumnCount()];
+		for (int i=0; i<column.length; i++)
+			column[i] = mTableView.getTable().convertTotalColumnIndexFromView(i);
+		return column;
+	}
+
+	/**
+	 * @return all visible plain columns, i.e. those without special type
+	 */
+	private int[] getVisibleTextColumns(boolean selected) {
+		ArrayList<Integer> columnList = new ArrayList<>();
+		for (int column=0; column<mTableModel.getTotalColumnCount(); column++)
+			if (mTableModel.getColumnSpecialType(column) == null && mTableView.isColumnVisible(column)
+			 && (!selected || mTableView.isColumnSelected(column)))
+				columnList.add(column);
+		return columnList.stream().mapToInt(Integer::intValue).toArray();
+		}
+
+	private boolean areAllTextColumnsWrapped(boolean selected) {
+		int[] columnList = getVisibleTextColumns(selected);
+		for (int column:columnList)
+			if (!mTableView.getTextWrapping(column))
+				return false;
+		return columnList.length != 0;
 		}
 
 	private boolean qualifiesAsLinkColumn(int column) {
